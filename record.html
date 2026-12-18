@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보이스앱 — 흥부야 부자되자 목소리 녹음</title>
+<style>
+  :root { --paper: #f6efe0; --card: #fffaf0; --ink: #2a1c12; --mute: #7a6a58; --line: #d9c9ad; --red: #c63b26; --ok: #2f7d4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 2px solid var(--ink); padding: 12px 16px; }
+  h1 { margin: 0; font-size: 21px; }
+  .sum { color: var(--mute); font-size: 15px; margin-top: 2px; }
+  .bar { height: 10px; background: var(--line); border-radius: 5px; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 80px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+  .hint { font-size: 15px; color: var(--mute); margin: 6px 0 14px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; padding-left: 10px; border-left: 5px solid var(--red); }
+  .card { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card.done { border-color: var(--ok); }
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 14px; color: var(--mute); }
+  .chip { flex: none; font-size: 13px; padding: 2px 10px; border-radius: 99px; border: 1.5px solid var(--mute); color: var(--mute); background: #fff; }
+  .done .chip { border-color: var(--ok); color: #fff; background: var(--ok); }
+  .rec .chip { border-color: var(--red); color: #fff; background: var(--red); }
+  .text { font-size: 24px; font-weight: 700; line-height: 1.4; margin: 8px 0 4px; word-break: keep-all; }
+  .tone { font-size: 15px; color: var(--mute); }
+  .file { font: 13px/1.4 ui-monospace, Consolas, monospace; color: var(--mute); margin-top: 4px; word-break: break-all; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  button.main { background: var(--red); color: #fff; }
+  button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.del { border-color: var(--red); color: var(--red); }
+  button.small { min-height: 38px; padding: 4px 12px; font-weight: 500; font-size: 15px; }
+  .meter { height: 8px; border-radius: 4px; background: var(--line); margin-top: 10px; overflow: hidden; display: none; }
+  .rec .meter { display: block; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--red); }
+  .msg { font-size: 15px; margin-top: 8px; min-height: 1.2em; }
+  .msg.err { color: var(--red); }
+  details { margin-top: 26px; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 700; }
+  label { display: block; font-size: 15px; margin-top: 10px; }
+  input { font: inherit; width: 100%; padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>보이스앱 — 흥부야 부자되자 목소리 녹음</h1>
+  <div class="sum" id="sum">불러오는 중…</div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+<main>
+  <div class="tools">
+    <button id="pick" class="small" hidden>저장 폴더 고르기</button>
+    <button id="saveAll" class="small">완료한 것 모두 다시 저장</button>
+    <span class="chip" id="mode" hidden></span>
+  </div>
+  <div id="warn" hidden style="background:#c63b26;color:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;font-weight:700">PC에 이어져 있지 않습니다. 지금 [저장]을 누르면 이 폰(기기)에만 저장되고 PC 폴더에는 들어가지 않습니다.<div style="font-weight:400;font-size:15px;margin-top:6px">이 주소는 예비판입니다. PC에서는 「보이스앱_열기.bat」(D:\CoworkSpace\Heungbu-Web)을 켜면 뜨는 화면을 쓰세요 — 녹음이 VoiceGames 보관함과 게임 폴더에 바로 저장됩니다. 폰은 그 검은 창에 적힌 주소(https://192.168…:8443/?k=…)로 여세요(같은 와이파이).</div></div>
+  <div class="hint" id="hint"></div>
+  <div id="list"></div>
+  <details>
+    <summary>새 대사 넣기 (목록에 없는 것을 바로 녹음할 때)</summary>
+    <label>파일 이름 (영어·숫자·밑줄) <input id="nFile" placeholder="nolbu_new_01"></label>
+    <label>대사 <input id="nText" placeholder="녹음할 말"></label>
+    <div class="msg err" id="nMsg"></div>
+    <div class="btns"><button id="nAdd">목록에 넣기</button></div>
+    <div class="hint" id="nHint">게임에 쓰려면 Claude에게 파일 이름과 대사를 알려 주세요.</div>
+  </details>
+</main>
+<script>
+// 대사를 보여 주고, 녹음해서 정해진 파일 이름의 wav로 저장한다.
+// PC의 녹음 서버(tools/rec_server.mjs)로 열면 [저장]·[삭제]가 PC의 소스\assets\snd 폴더에 바로 닿는다. 그냥 열면 이 기기에 저장(내려받기)한다.
+const $ = id => document.getElementById(id);
+const DBN = 'heungbu-rec';
+let db, lines = [], dirHandle = null, active = null, SERVER = false, sig = '';
+const K = new URLSearchParams(location.search).get('k') || localStorage.getItem('recKey') || '';
+const api = (p, o) => fetch(p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K), { cache: 'no-store', ...o });
+
+// ---- 이 기기 저장소 (IndexedDB): rec = 녹음한 wav, kv = 저장 폴더·내가 넣은 대사 ----
+function openDb() { return new Promise((ok, no) => { const q = indexedDB.open(DBN, 1); q.onupgradeneeded = () => { q.result.createObjectStore('rec'); q.result.createObjectStore('kv'); }; q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+const tx = (s, m, f) => new Promise((ok, no) => { const t = db.transaction(s, m), r = f(t.objectStore(s)); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); });
+const dbGet = (s, k) => tx(s, 'readonly', o => o.get(k));
+const dbPut = (s, k, v) => tx(s, 'readwrite', o => o.put(v, k));
+const dbDel = (s, k) => tx(s, 'readwrite', o => o.delete(k));
+
+// ---- 목소리 효과: 저장할 때 저절로 입힌다 (12-16 아강님). 놀부 = 약간 저음, 흥부 = 약간 비음, 내레이터 = 그대로 ----
+// voice_lines.json 의 줄에 "fx": "low" | "nasal" | "none" 을 적으면 그 줄만 따로 정한다
+const FX = { low: { name: '약간 저음', pitch: 0.91 }, nasal: { name: '약간 비음' }, none: { name: '' } };
+const fxOf = L => FX[L.fx] ? L.fx : /놀부/.test(L.who || '') ? 'low' : /흥부/.test(L.who || '') ? 'nasal' : 'none';
+// 길이만 바꾸기(높이는 그대로): 겹쳐 잇기(WSOLA). f < 1 이면 짧아진다
+function stretch(x, f, sr) {
+  const W = Math.round(sr * 0.04) & ~1, Hs = W / 2, Ha = Hs / f, S = Math.round(sr * 0.01), n = Math.round(x.length * f);
+  const out = new Float32Array(n + W * 2), nor = new Float32Array(n + W * 2), win = new Float32Array(W); for (let i = 0; i < W; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / W);
+  let prev = 0;
+  for (let k = 0; ; k++) { let a = Math.round(k * Ha); if (a + W + S >= x.length) break;
+    if (k > 0) { const t = prev + Hs; let best = -Infinity, bd = 0;
+      if (t + W < x.length) for (let d = -S; d <= S; d += 2) { if (a + d < 0) continue; let c = 0; for (let i = 0; i < W; i += 4) c += x[a + d + i] * x[t + i]; if (c > best) { best = c; bd = d; } }
+      a += bd; }
+    const o = k * Hs; for (let i = 0; i < W; i++) { out[o + i] += x[a + i] * win[i]; nor[o + i] += win[i]; } prev = a; }
+  for (let i = 0; i < out.length; i++) if (nor[i] > 1e-3) out[i] /= nor[i];
+  return out.subarray(0, n);
+}
+// 높이만 바꾸기(길이는 그대로): p < 1 이면 낮아진다
+function pitch(x, p, sr) { const z = stretch(x, p, sr), y = new Float32Array(x.length); for (let i = 0; i < y.length; i++) { const q = i * p, j = Math.floor(q), a = z[j] || 0, b = z[j + 1] ?? a; y[i] = a + (b - a) * (q - j); } return y; }
+async function eq(x, sr, bands) { const off = new OfflineAudioContext(1, x.length, sr), src = off.createBufferSource(), b = off.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); src.buffer = b; let node = src;
+  for (const [type, freq, gain, Q] of bands) { const f = off.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (gain != null) f.gain.value = gain; if (Q) f.Q.value = Q; node.connect(f); node = f; }
+  node.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0); }
+async function applyFx(x, sr, fx) {
+  if (fx === 'low') return eq(pitch(x, FX.low.pitch, sr), sr, [['lowshelf', 220, 3], ['highshelf', 5000, -2]]);                                        // 놀부: 한 음 반쯤 낮추고 아래를 조금 두껍게
+  if (fx === 'nasal') return eq(x, sr, [['highpass', 260, null, 0.7], ['peaking', 1050, 10, 2.6], ['peaking', 2600, -5, 1.4], ['lowpass', 6500, null, 0.7]]);   // 흥부: 코 울림(1kHz 언저리)을 세우고 아래와 위를 덜어 낸다
+  return x;
+}
+window.__fx = { applyFx, pitch, stretch };
+
+// ---- 녹음 → wav (모노 44.1kHz 16비트, 앞뒤 빈 소리 자르고 목소리 효과를 입히고 소리 크기 맞춤) ----
+async function toWav(blob, fx = 'none') {
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  const buf = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
+  const n = buf.length, mono = new Float32Array(n);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / buf.numberOfChannels; }
+  const sr = buf.sampleRate, pad = Math.round(sr * 0.08); let a = 0, b = n - 1, peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(mono[i]));
+  const th = Math.max(0.012, peak * 0.04);
+  while (a < n && Math.abs(mono[a]) < th) a++; while (b > a && Math.abs(mono[b]) < th) b--;
+  a = Math.max(0, a - pad); b = Math.min(n - 1, b + pad * 2);
+  let cut = mono.subarray(a, b + 1); if (cut.length < sr * 0.2) cut = mono;
+  const SR = 44100, off = new OfflineAudioContext(1, Math.max(1, Math.round(cut.length * SR / sr)), SR), src = off.createBufferSource(), ib = off.createBuffer(1, cut.length, sr);
+  ib.copyToChannel(cut, 0); src.buffer = ib; src.connect(off.destination); src.start();
+  const out = await applyFx((await off.startRendering()).getChannelData(0), SR, fx);
+  let pk = 0; for (let i = 0; i < out.length; i++) pk = Math.max(pk, Math.abs(out[i]));
+  const g = pk > 0.001 ? 0.9 / pk : 1, fade = Math.min(441, out.length >> 1);
+  const dv = new DataView(new ArrayBuffer(44 + out.length * 2)), W = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  W(0, 'RIFF'); dv.setUint32(4, 36 + out.length * 2, true); W(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, SR, true); dv.setUint32(28, SR * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); W(36, 'data'); dv.setUint32(40, out.length * 2, true);
+  for (let i = 0; i < out.length; i++) { const f = Math.min(1, i / fade, (out.length - 1 - i) / fade), v = Math.max(-1, Math.min(1, out[i] * g * f)); dv.setInt16(44 + i * 2, v * 32767, true); }
+  return { wav: new Blob([dv], { type: 'audio/wav' }), sec: out.length / SR, quiet: peak < 0.02 };
+}
+
+async function startRec(L) {
+  if (active) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say(L, '이 주소에서는 마이크를 쓸 수 없어요. https 주소로 열어 주세요.', true); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { say(L, '마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요.', true); return; }
+  const mr = new MediaRecorder(stream), chunks = []; mr.ondataavailable = e => chunks.push(e.data);
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser(); ac.createMediaStreamSource(stream).connect(an);
+  const data = new Uint8Array(an.fftSize), t0 = performance.now(); L.ask = false;
+  active = { L, mr, tick: setInterval(() => { an.getByteTimeDomainData(data); let p = 0; for (const v of data) p = Math.max(p, Math.abs(v - 128)); L.el.querySelector('.meter i').style.width = Math.min(100, p / 1.1) + '%'; L.el.querySelector('.chip').textContent = '녹음 중 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초'; if (performance.now() - t0 > 20000) stopRec(); }, 80) };
+  mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); ac.close();
+    try { const r = await toWav(new Blob(chunks, { type: mr.mimeType }), fxOf(L)); L.take = r.wav; say(L, r.quiet ? '소리가 아주 작게 들어왔어요. 들어 보고 다시 녹음해 주세요.' : `녹음했어요(${r.sec.toFixed(1)}초). 들어 보고 [저장]을 누르세요.`, r.quiet); }
+    catch (e) { say(L, '녹음을 읽지 못했어요. 다시 해 주세요.', true); }
+    lines.forEach(draw); };
+  mr.start(); L.el.classList.add('rec'); lines.forEach(draw);
+}
+function stopRec() { if (!active) return; const a = active; active = null; clearInterval(a.tick); a.L.el.classList.remove('rec'); a.mr.stop(); }
+
+let player = null;
+function play(x) { if (player) player.pause(); player = new Audio(typeof x === 'string' ? x : URL.createObjectURL(x)); player.play().catch(() => {}); }
+const sndUrl = (L, o) => `snd/${L.file}.${o.ext}?k=${encodeURIComponent(K)}&t=${Math.round(o.t)}`;
+async function playGame(L) { for (const ext of ['wav', 'm4a', 'mp3']) { const u = `assets/snd/${L.file}.${ext}`; try { const r = await fetch(u, { method: 'HEAD' }); if (r.ok) { play(u); return; } } catch (e) { } } say(L, '게임에는 아직 이 녹음이 없어요.'); }
+const now = L => lines.find(l => l.file === L.file) || L;   // 목록을 다시 그린 뒤의 같은 대사
+const hasRec = L => SERVER ? !!(L.srv && L.srv.rec) : !!L.stored;
+
+// ---- 저장 · 삭제 ----
+async function writeLocal(name, blob) {
+  if (dirHandle) { try { if (await dirHandle.requestPermission({ mode: 'readwrite' }) === 'granted') { const fh = await dirHandle.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close(); return 'folder'; } } catch (e) { } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return 'download';
+}
+async function save(L) {
+  if (!L.take) return;
+  if (SERVER) {
+    let j; try { const r = await api('api/save?file=' + L.file, { method: 'POST', body: L.take }); j = await r.json(); } catch (e) { j = { error: 'PC에 닿지 않아요. 녹음 서버 창이 켜져 있는지 봐 주세요.' }; }
+    if (!j.ok) { say(L, j.error || '저장하지 못했어요.', true); return; }
+    L.take = null; await refresh(true); say(now(L), `PC에 저장했어요: ${j.path}`);
+  } else {
+    const how = await writeLocal(L.file + '.wav', L.take); await dbPut('rec', L.file, L.take); L.stored = L.take; L.take = null;
+    say(L, how === 'folder' ? `「${dirHandle.name}」 폴더에 ${L.file}.wav 로 저장했어요.` : `${L.file}.wav 로 내려받았어요.`); draw(L); total();
+  }
+}
+async function del(L) {
+  L.ask = false;
+  if (SERVER) {
+    let j; try { j = await (await api('api/delete?file=' + L.file, { method: 'POST' })).json(); } catch (e) { j = { error: 'PC에 닿지 않아요.' }; }
+    if (!j.ok) { say(L, j.error || '지우지 못했어요.', true); draw(L); return; }
+    await refresh(true); say(now(L), j.deleted.length ? `PC 폴더에서 지웠어요: ${j.deleted.join(', ')}` : '지울 녹음이 없었어요.');
+  } else {
+    await dbDel('rec', L.file); L.stored = null; let also = '';
+    if (dirHandle) { try { if (await dirHandle.requestPermission({ mode: 'readwrite' }) === 'granted') { await dirHandle.removeEntry(L.file + '.wav'); also = ` 「${dirHandle.name}」 폴더의 파일도 지웠어요.`; } } catch (e) { } }
+    say(L, '녹음을 지웠어요.' + also); draw(L); total();
+  }
+}
+
+function say(L, t, err) { const m = L.el.querySelector('.msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
+function total() { const d = lines.filter(hasRec).length; $('sum').textContent = `대사 ${lines.length}개 가운데 ${d}개 완료`; $('bar').style.width = (lines.length ? d / lines.length * 100 : 0) + '%'; }
+function draw(L) {
+  const el = L.el, rec = active && active.L === L, fresh = !!L.take, done = hasRec(L), old = SERVER && L.srv && L.srv.old;
+  el.classList.toggle('done', done && !fresh && !rec);
+  if (!rec) el.querySelector('.chip').textContent = fresh ? '저장 전' : done ? '완료' : old ? '예전 녹음' : '녹음 안 함';
+  const B = el.querySelector('.btns'); B.innerHTML = '';
+  const btn = (t, c, f, dis) => { const b = document.createElement('button'); b.textContent = t; if (c) b.className = c; b.disabled = !!dis; b.onclick = f; B.appendChild(b); };
+  if (rec) { btn('■ 멈춤', 'main', stopRec); return; }
+  if (fresh) { btn('▶ 재생', '', () => play(L.take)); btn('저장', 'ok', () => save(L)); btn('다시 녹음', '', () => startRec(L), !!active); btn('버리기', 'small', () => { L.take = null; say(L, ''); draw(L); }); }
+  else if (L.ask) { btn('정말 삭제', 'main', () => del(L)); btn('취소', '', () => { L.ask = false; draw(L); }); }
+  else if (done) { btn('▶ 재생', '', () => play(SERVER ? sndUrl(L, L.srv.rec) : L.stored)); btn('수정 (다시 녹음)', '', () => startRec(L), !!active); btn('삭제', 'del', () => { L.ask = true; draw(L); }); }
+  else btn('● 녹음', 'main', () => startRec(L), !!active);
+  if (!fresh && !L.ask) { if (old) btn('예전 녹음 듣기', 'small', () => play(sndUrl(L, L.srv.old))); else if (!SERVER) btn('게임에 든 소리', 'small', () => playGame(L)); }
+}
+function card(L) {
+  const el = document.createElement('div'); el.className = 'card'; L.el = el;
+  el.innerHTML = `<div class="top"><span></span><span class="chip"></span></div><div class="text"></div><div class="tone"></div><div class="file"></div><div class="meter"><i></i></div><div class="btns"></div><div class="msg"></div>`;
+  el.querySelector('.top span').textContent = `${L.who || ''}${L.when ? ' · ' + L.when : ''}`;
+  el.querySelector('.text').textContent = L.text;
+  el.querySelector('.tone').textContent = (L.tone ? '느낌: ' + L.tone : '') + (L.sec ? ` · ${L.sec}초쯤` : '') + (FX[fxOf(L)].name ? ` · 목소리 효과: ${FX[fxOf(L)].name}(저절로)` : '');
+  el.querySelector('.file').textContent = `저장 이름: ${L.file}.wav`;
+  return el;
+}
+// 대사 목록과 폴더 상태를 다시 읽는다. Claude가 voice_lines.json 을 고치면 몇 초 안에 새 대사가 나온다
+async function refresh(force) {
+  if (active && !force) return;
+  let base; try { base = (await (await fetch('voice_lines.json', { cache: 'no-store' })).json()).lines; } catch (e) { if (!lines.length) $('sum').textContent = '대사 목록(voice_lines.json)을 읽지 못했어요.'; return; }
+  let files = null; if (SERVER) { try { const j = await (await api('api/list')).json(); if (j.ok) files = j.files; } catch (e) { } if (!files) { $('hint').textContent = 'PC에 닿지 않아요. PC의 녹음 서버 창이 켜져 있는지, 같은 와이파이인지 봐 주세요.'; return; } }
+  const mine = SERVER ? [] : ((await dbGet('kv', 'mine')) || []), all = [...base, ...mine.filter(m => !base.some(b => b.file === m.file))];
+  const s = JSON.stringify(all);
+  if (s !== sig) { sig = s; const old = Object.fromEntries(lines.map(l => [l.file, l]));
+    lines = all.map(l => ({ ...l, take: old[l.file] && old[l.file].take || null })); const list = $('list'); list.innerHTML = ''; let g = null;
+    for (const L of lines) { if (L.group !== g) { g = L.group; const h = document.createElement('h2'); h.textContent = g; list.appendChild(h); } list.appendChild(card(L)); if (!SERVER) L.stored = await dbGet('rec', L.file); } }
+  for (const L of lines) { if (SERVER) L.srv = files[L.file] || {}; draw(L); }
+  total(); if (SERVER) hint();
+}
+function hint() {
+  $('hint').textContent = SERVER ? '[저장]을 누르면 PC의 소스\\assets\\snd 폴더에 정해진 이름으로 바로 들어가고, [삭제]를 누르면 그 폴더의 녹음도 함께 지워집니다. 새 대사는 저절로 나타납니다.'
+    : dirHandle ? `저장 폴더: 「${dirHandle.name}」 — [저장]을 누르면 이 폴더에 정해진 이름으로 들어갑니다.`
+    : window.showDirectoryPicker ? '먼저 [저장 폴더 고르기]로 게임의 소스\\assets\\snd 폴더를 고르면, [저장]을 누를 때 그 폴더에 정해진 이름으로 바로 들어갑니다. 고르지 않으면 내려받기 폴더로 갑니다.'
+    : '지금은 PC에 이어져 있지 않아요. [저장]을 누르면 이 기기에 정해진 이름의 파일로 내려받습니다. PC 폴더에 바로 넣으려면 PC에서 「녹음서버_열기.bat」을 켜고 그 창에 적힌 주소로 열어 주세요.';
+}
+(async () => {
+  db = await openDb();
+  try { const r = await api('api/list'); if (r.status === 403) { $('hint').textContent = (await r.json()).error; } else { const j = await r.json(); SERVER = !!j.ok; } } catch (e) { }
+  if (SERVER) { if (K) localStorage.setItem('recKey', K); $('mode').hidden = false; $('mode').textContent = 'PC에 이어짐'; $('saveAll').hidden = true; $('nHint').textContent = '넣은 대사는 PC의 voice_lines.json 에 적힙니다. 게임에서 쓰려면 Claude에게 어디에 쓸지 알려 주세요.'; }
+  else { $('warn').hidden = false; dirHandle = (await dbGet('kv', 'dir')) || null;
+    if (window.showDirectoryPicker) { $('pick').hidden = false; $('pick').onclick = async () => { try { dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' }); await dbPut('kv', 'dir', dirHandle); hint(); } catch (e) { } }; }
+    $('saveAll').onclick = async () => { let n = 0; for (const L of lines) if (L.stored) { await writeLocal(L.file + '.wav', L.stored); n++; } $('hint').textContent = n ? `완료한 ${n}개를 다시 저장했어요.` : '아직 완료한 녹음이 없어요.'; }; }
+  $('nAdd').onclick = async () => { const file = $('nFile').value.trim().replace(/\.[a-z0-9]+$/i, ''), text = $('nText').value.trim(); $('nMsg').textContent = '';
+    if (!/^[A-Za-z0-9_]+$/.test(file) || !text) { $('nMsg').textContent = '파일 이름(영어·숫자·밑줄)과 대사를 적어 주세요.'; return; }
+    if (lines.some(l => l.file === file)) { $('nMsg').textContent = '같은 파일 이름이 이미 있어요.'; return; }
+    if (SERVER) { const j = await (await api('api/line', { method: 'POST', body: JSON.stringify({ file, text }) })).json(); if (!j.ok) { $('nMsg').textContent = j.error; return; } }
+    else { const mine = (await dbGet('kv', 'mine')) || []; mine.push({ group: '내가 넣은 대사', file, who: '', when: '', text }); await dbPut('kv', 'mine', mine); }
+    $('nFile').value = $('nText').value = ''; await refresh(true); };
+  hint(); await refresh(true);
+  setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+})();
+</script>
+</body>
+</html>

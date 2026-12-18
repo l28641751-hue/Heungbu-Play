@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2b1a0e">
+<title>흥부야 부자되자 — 입춘편</title>
+<meta name="claude:search" content="흥부와 놀부 이야기를 바탕으로 한 가로 화면 모바일 액션 게임 입춘편. 놀부가 되어 조선 마을 길을 달리며 숨은 흥부를 찾아 덮치고, 화면을 두드려 입춘첩을 쓰게 하고, 도깨비를 피하며 엽전을 모은다. 3D 애니메이션풍 그림과 국악 음악, 박 타기 마무리가 있다.">
+<script>if (location.hash === '#funlab') location.replace('lab.html');
+// 재미 연구실(lab=1)에서만: 불러오는 동안 생긴 오류·깨진 그림 경로를 모은다
+if (/[?&]lab=1/.test(location.search)) { window.__labErr = []; addEventListener('error', function (e) { var t = e.target; __labErr.push(t && t !== window && (t.src || t.href) ? '불러오기 실패: ' + decodeURIComponent((t.src || t.href).replace(location.origin + '/', '')) : String(e.message || '오류')); }, true); addEventListener('unhandledrejection', function (e) { __labErr.push('약속 실패: ' + String(e.reason && (e.reason.message || e.reason))); }); }</script>
+<script>if (/[?&]lab=1/.test(location.search)) document.write('<script src="hci_probe.js?v=2.2e"><\/script>');</script>
+<style>
+@font-face { font-family: 'Jua'; src: url(assets/fonts/jua-korean-400-normal.woff2) format('woff2'); unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F, U+3000-303F, U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'NanumBrush'; src: url(assets/fonts/nanum-brush-script.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jua'; src: url(assets/fonts/jua-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-27BF; font-display: swap; }
+html, body { margin: 0; height: 100%; background: #2b1a0e; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; touch-action: none; }
+@keyframes blink { 0%,100% { opacity: 1 } 50% { opacity: .55 } }
+@keyframes titlein { from { opacity: 0; transform: translate(-50%,-50%) scale(.55) } to { opacity: 1; transform: translate(-50%,-50%) scale(1) } }
+#rot { display: none; position: fixed; inset: 0; background: #2b1a0e; color: #ffe27a; font: 30px Jua, sans-serif; align-items: center; justify-content: center; text-align: center; z-index: 9; }
+@media (orientation: portrait) { #rot { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline webkit-playsinline preload="auto" style="display:none;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:5"></video>
+<div id="skip" style="display:none;position:fixed;right:18px;bottom:14px;z-index:6;color:#fff;font:22px Jua,sans-serif;background:rgba(0,0,0,.45);padding:8px 16px;border-radius:20px">눌러서 넘기기 ▶</div>
+<div id="startui" style="display:none;position:fixed;inset:0;z-index:6;font-family:NanumBrush,Jua,sans-serif;pointer-events:auto">
+<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;background:repeating-linear-gradient(178deg,rgba(120,80,40,.10) 0 2px,transparent 2px 9px),linear-gradient(#2a1b10,#170e08 50%,#22150c);border:.55vh solid #b98a2e;outline:.2vh solid rgba(233,194,96,.5);outline-offset:-1.3vh;border-radius:1.4vh;box-shadow:0 .8vh 2vh rgba(0,0,0,.6);padding:.2vh 3.4vw .7vh;font-size:13vh;line-height:1.12;color:#f3cf63;-webkit-text-stroke:.3vh #f3cf63;text-shadow:0 .3vh 0 #6b430c;animation:titlein .7s cubic-bezier(.2,1.4,.4,1) both">흥부야 부자되자</div>
+<div style="position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);white-space:nowrap;background:#f6ead0;border:2px solid #3a2412;border-radius:12px;box-shadow:0 4px 12px rgba(40,20,5,.5);padding:.3vh 3vw;font-size:6.5vh;color:#2a1c12;-webkit-text-stroke:.15vh #2a1c12;animation:blink 1.4s ease-in-out infinite">화면을 눌러 시작</div>
+</div>
+<div id="rot">휴대폰을 가로로 돌려 주세요<br>↻</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

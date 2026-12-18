@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>효과음 고르기</title>
+<style>body{font-family:'Jua',sans-serif;background:#f4ecd8;color:#1e1a16;margin:0;padding:16px;max-width:760px;margin:auto}h1{font-size:22px}h2{font-size:17px;margin:18px 0 6px}
+.c{display:flex;gap:8px;flex-wrap:wrap}.b{border:2px solid #1e1a16;border-radius:10px;padding:8px 10px;background:#fffaf0;display:flex;gap:8px;align-items:center}
+button{font:inherit;font-size:16px;padding:8px 14px;border-radius:8px;border:2px solid #1e1a16;background:#fff;cursor:pointer}button.on{background:#c8372d;color:#fff}button.use{background:#2f6b3a;color:#fff}#st{position:sticky;top:0;background:#fff3c4;border:2px solid #1e1a16;border-radius:10px;padding:10px 12px;font-size:16px;margin:8px 0;z-index:5}
+textarea{width:100%;height:120px;font-size:13px}small{color:#6b5d4d}</style>
+<h1>효과음 고르기</h1>
+<p>▶를 눌러 들어 보고, 게임에 쓸 컷에 표시하세요. 여러 개에 표시하면 돌려 가며 납니다. 하나도 표시하지 않으면 그 소리는 게임에서 나지 않습니다.<br><b style="color:#c8372d">여기서 고르기만 해서는 게임이 바뀌지 않습니다.</b> 다 고른 뒤 맨 아래 [복사]를 눌러 그 글을 Claude에게 보내 주셔야 게임에 들어갑니다. 고른 것은 이 기기에 기억됩니다.</p>
+<div id="st">불러오는 중…</div><button id="all">처음부터 차례로 모두 듣기</button><div id="list"></div><h2>고른 것</h2><textarea id="out" readonly></textarea><button id="copy">복사</button>
+<script>
+let J,B,AC,cur=null,loading=null;
+const $=id=>document.getElementById(id);
+function st(t,bad){const e=$('st');e.textContent=t;e.style.color=bad?'#c8372d':'#1e1a16';}
+async function init(){try{J=await(await fetch('sfx_pack.json?'+Date.now())).json();try{const m=JSON.parse(localStorage.getItem('sfxUse')||'null');if(m)for(const[k,v]of Object.entries(J.kinds))if(Array.isArray(m[k]))v.use=m[k].filter(i=>i<v.cuts.length);}catch(e){}draw();st('준비됨. ▶를 눌러 들어 보세요. 소리가 안 나면 휴대폰 미디어 음량을 올려 주세요.');}catch(e){st('자리표를 못 불러왔어요: '+e,1);}}
+function load(){ if(B) return Promise.resolve(B); if(loading) return loading;
+  st('소리 파일을 불러오는 중…');
+  loading=fetch('assets/snd/'+J.file+'.mp3?'+Date.now()).then(r=>{if(!r.ok)throw new Error('파일 없음 '+r.status);return r.arrayBuffer();})
+   .then(ab=>new Promise((ok,no)=>{const p=AC.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);})).then(b=>{B=b;return b;});
+  loading.catch(()=>{loading=null;}); return loading; }
+function stop(){ if(cur){try{cur.s.onended=null;cur.s.stop();}catch(e){} cur.btn.classList.remove('on');cur.btn.textContent=cur.label;clearInterval(cur.iv);cur=null;} }
+function play(btn,t,d,name){
+  try{ if(!AC){const C=window.AudioContext||window.webkitAudioContext; if(!C){st('이 브라우저는 소리 재생을 못 해요.',1);return;} AC=new C();} if(AC.state!=='running')AC.resume(); }catch(e){st('소리를 켤 수 없어요: '+e,1);return;}
+  stop(); const label=btn.textContent; btn.classList.add('on'); btn.textContent='… 불러오는 중';
+  load().then(b=>{ stop(); const s=AC.createBufferSource(),g=AC.createGain(); s.buffer=b; g.gain.value=1; s.connect(g); g.connect(AC.destination);
+      s.start(0,t,d); const t0=performance.now(); btn.classList.add('on'); btn.textContent='■ 재생 중';
+      cur={s,btn,label,iv:setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/1000/d); btn.style.background='linear-gradient(90deg,#c8372d '+(k*100)+'%,#e9a39c '+(k*100)+'%)';},40)};
+      const end=()=>{ if(cur&&cur.s===s){clearInterval(cur.iv);btn.style.background='';btn.classList.remove('on');btn.textContent=label;cur=null;st(name+' — 들었어요. (소리가 안 났다면 미디어 음량 · 무음 모드를 확인해 주세요)');} };
+      s.onended=end; setTimeout(end,d*1000+300); st(name+' 재생 중… ('+d.toFixed(2)+'초)'); })
+   .catch(e=>{ btn.classList.remove('on'); btn.textContent=label; st('재생하지 못했어요: '+(e&&e.message||e),1); });
+}
+function draw(){const L=$('list');L.innerHTML='';for(const[k,v]of Object.entries(J.kinds)){const h=document.createElement('h2');h.textContent=v.name;L.appendChild(h);const c=document.createElement('div');c.className='c';
+v.cuts.forEach(([t,d],i)=>{const b=document.createElement('div');b.className='b';const p=document.createElement('button');p.textContent='▶ '+(i+1)+'번 · '+d.toFixed(2)+'초';p.onclick=()=>play(p,t,d,v.name+' '+(i+1)+'번');
+const u=document.createElement('button');const on=()=>v.use.includes(i);const set=()=>{u.textContent=on()?'✔ 게임에 씀':'안 씀';u.className=on()?'use':'';};u.onclick=()=>{v.use=on()?v.use.filter(x=>x!==i):[...v.use,i].sort();set();out();};set();b.append(p,u);c.appendChild(b);});
+if(!v.cuts.length)c.textContent='쓸 만한 컷이 없습니다.';L.appendChild(c);}out();}
+function out(){try{localStorage.setItem('sfxUse',JSON.stringify(Object.fromEntries(Object.entries(J.kinds).map(([k,v])=>[k,v.use]))));}catch(e){}$('out').value='효과음 고르기: '+JSON.stringify(Object.fromEntries(Object.entries(J.kinds).map(([k,v])=>[k,v.use])));}
+$('copy').onclick=()=>{const o=$('out');o.select();try{navigator.clipboard.writeText(o.value);}catch(e){document.execCommand('copy');}st('복사했어요. 대화에 붙여 넣어 보내 주세요.');};
+$('all').onclick=()=>{ const list=[]; for(const v of Object.values(J.kinds)) v.cuts.forEach(([t,d],i)=>list.push([t,d,v.name+' '+(i+1)+'번'])); const bs=[...document.querySelectorAll('.b button:first-child')]; let i=0; const next=()=>{ if(i>=list.length)return; const [t,d,n]=list[i]; play(bs[i],t,d,n); i++; setTimeout(next,d*1000+700); }; next(); };
+init();
+</script></html>

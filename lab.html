@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재미 연구실 — 흥부야 부자되자</title>
+<meta name="claude:search" content="게임 재미·완성도를 개발 단계마다 점검하는 실험 도구. 가상 플레이어(초보·보통·숙련·욕심쟁이·아이템꾼·아이)가 게임을 직접 해 시뮬 11기준을 재고, 사람 시험 기록지·설계와 법규 점검표를 더해 재미연구소 척도 v2.1로 개발 중 평가(사람 없이 재미·참신성·인터페이스·화면·코드 점검)와 개발 완료 평가(사람 시험·관문 포함)를 나눠 점수와 수정·보완 목록을 보여 준다.">
+<style>
+@font-face { font-family: Jua; src: url(assets/fonts/jua-korean-400-normal.woff2) format('woff2'); unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F; }
+@font-face { font-family: Jua; src: url(assets/fonts/jua-latin-400-normal.woff2) format('woff2'); }
+:root { --paper: #fbf5e8; --card: #fffdf7; --ink: #2f2218; --sub: #7a6650; --line: #e6d7bd; --red: #c0392b; --green: #2f8a3a; --yellow: #d79b00; --blue: #3b6ea8; --purple: #7b4fa8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+h1, h2, h3, .jua { font-family: Jua, sans-serif; font-weight: 400; }
+header { padding: 18px 28px 10px; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: #fff8ea; }
+header h1 { margin: 0; font-size: 30px; color: var(--red); }
+header p { margin: 0; color: var(--sub); }
+nav { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+nav button { font: 17px Jua, sans-serif; border: 2px solid var(--line); background: #fff; color: var(--ink); padding: 6px 16px; border-radius: 999px; cursor: pointer; }
+nav button.on { background: var(--red); color: #fff; border-color: var(--red); }
+main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 60px; }
+section { display: none; } section.on { display: block; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 0 #efe3cc; }
+.card h2 { margin: 0 0 10px; font-size: 22px; }
+.row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.muted { color: var(--sub); font-size: 14px; }
+label.chk { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 4px 8px 4px 0; cursor: pointer; background: #fff; min-width: 230px; vertical-align: top; }
+label.chk input { width: 18px; height: 18px; }
+label.chk b { font-family: Jua, sans-serif; font-weight: 400; font-size: 18px; }
+select, input[type=number], input[type=text] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.btn { font: 20px Jua, sans-serif; background: var(--red); color: #fff; border: 0; border-radius: 12px; padding: 10px 26px; cursor: pointer; }
+.btn.gray { background: #8a7a68; } .btn.small { font-size: 15px; padding: 6px 14px; border-radius: 9px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; margin-top: 14px; }
+.frame { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; position: relative; }
+.frame iframe { width: 100%; aspect-ratio: 2.2 / 1; border: 0; display: block; }
+.frame .tag { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; padding: 2px 10px; border-radius: 999px; font: 14px Jua, sans-serif; }
+.prog { height: 10px; background: #eadfca; border-radius: 6px; overflow: hidden; margin-top: 10px; } .prog i { display: block; height: 100%; background: var(--red); width: 0; transition: width .3s; }
+.ticker { font-size: 13px; color: var(--sub); height: 20px; overflow: hidden; white-space: nowrap; }
+.score { display: flex; align-items: center; gap: 22px; }
+.big { font: 74px/1 Jua, sans-serif; } .big small { font-size: 26px; color: var(--sub); }
+.grade { font: 26px Jua, sans-serif; padding: 6px 16px; border-radius: 12px; color: #fff; }
+.crit { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.c { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; border-left: 8px solid #ccc; }
+.c.g { border-left-color: var(--green); } .c.y { border-left-color: var(--yellow); } .c.r { border-left-color: var(--red); } .c.n { border-left-color: #bbb; }
+.c h3 { margin: 0; font-size: 19px; display: flex; justify-content: space-between; gap: 8px; }
+.c .val { font: 28px Jua, sans-serif; margin: 2px 0; } .c .goal { color: var(--sub); font-size: 13px; }
+.c .why { font-size: 13.5px; margin-top: 6px; } .c .fix { font-size: 13px; color: #6a4a2a; background: #fbf0dc; border-radius: 8px; padding: 6px 8px; margin-top: 6px; display: none; }
+.c.y .fix, .c.r .fix { display: block; }
+.light { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; margin-top: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 16px; }
+.gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.gcard { background: #fffaf0; border: 1px solid #e3d5bb; border-radius: 10px; padding: 10px 12px; }
+.gname { font-weight: 700; font-size: 15px; } .gpct { font-size: 28px; font-weight: 800; line-height: 1.2; }
+.gbar { height: 6px; background: #eee3cf; border-radius: 3px; margin: 4px 0 6px; } .gbar i { display: block; height: 100%; border-radius: 3px; }
+.gcnt { font-size: 12px; color: #6b5a45; }
+.itbl { border-collapse: collapse; width: 100%; font-size: 13px; } .itbl th, .itbl td { border-bottom: 1px solid #eadfca; padding: 6px 8px; vertical-align: top; text-align: left; }
+.itbl th { white-space: nowrap; background: #f6eedd; position: sticky; top: 0; } .itbl td.num { white-space: nowrap; }
+.verd { display: inline-block; color: #fff; font-weight: 700; border-radius: 5px; padding: 2px 8px; white-space: nowrap; }
+.charts .card { margin: 0; } svg text { font-family: -apple-system, 'Malgun Gothic', sans-serif; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; } th { color: var(--sub); font-weight: 600; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.up { color: var(--green); } .down { color: var(--red); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; font-size: 13px; color: var(--sub); } .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.empty { text-align: center; padding: 50px 10px; color: var(--sub); }
+details summary { cursor: pointer; color: var(--blue); }
+#v2tbl th { white-space: nowrap; }
+.lgrid th { text-align: left; white-space: nowrap; padding-right: 10px; font-weight: 600; color: var(--ink); } .lgrid td { padding: 3px 0; }
+.cell { display: inline-block; min-width: 34px; text-align: center; color: #fff; font: 12px/22px sans-serif; font-weight: 700; border-radius: 6px; margin: 2px; cursor: default; }
+.sparks { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px 18px; } .spark { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>재미 연구실</h1><p>가상 플레이어 실험과 화면 자동 측정(가독성·화면 구성·그래픽·일관성)에 점검표·사람 시험을 더해 개발 중 평가와 개발 완료 평가로 나눠 종합합니다. <a href="index.html">게임으로 돌아가기</a></p></div>
+  <nav><button data-tab="run" class="on">① 실험하기</button><button data-tab="report">② 성적표</button><button data-tab="history">③ 기록·비교</button><button data-tab="rules">④ 기준 설명</button><button data-tab="human">⑤ 사람 시험</button><button data-tab="check">⑥ 점검표</button><button data-tab="sum">⑦ 종합 v2</button><button data-tab="viz">⑧ 분석 그래프</button></nav>
+</header>
+<div id="toast" style="position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#2f2218;color:#fff;padding:10px 18px;border-radius:12px;z-index:9;display:none;font-size:15px;max-width:90vw"></div>
+<main>
+
+<section id="run" class="on">
+  <div class="card">
+    <h2>어떤 편을 실험할까요?</h2>
+    <div class="row">
+      <div><select id="ep"></select> <span class="muted">다른 편은 아래 '게임 주소'에 파일 이름을 적으면 됩니다</span></div>
+      <div>게임 주소 <input type="text" id="epUrl" size="18"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>누가 해 볼까요? (가상 플레이어)</h2>
+    <div id="profiles"></div>
+    <div class="row" style="margin-top:12px; align-items:center">
+      <div>한 사람당 <input type="number" id="reps" min="1" max="10" value="3" style="width:60px"> 판</div>
+      <div>빠르기 <select id="speed"><option value="2">2배</option><option value="4" selected>4배 (권장)</option><option value="8">8배</option></select></div>
+      <div>메모 <input type="text" id="memo" size="28" placeholder="예: 대사 100줄 넣은 뒤"></div>
+      <button class="btn" id="go">실험 시작</button><button class="btn gray" id="stop" disabled>멈추기</button>
+    </div>
+    <div class="prog"><i id="bar"></i></div>
+    <div class="ticker" id="ticker">준비됨. 4배 빠르기로 한 판에 약 1분 걸립니다.</div>
+    <div class="frames" id="frames"></div>
+  </div>
+</section>
+
+<section id="report"><div id="reportBody"><div class="empty">아직 실험 결과가 없습니다. ① 실험하기에서 시작하거나 ③ 기록에서 하나를 고르세요.</div></div></section>
+
+<section id="history">
+  <div class="card">
+    <h2>실험 기록</h2>
+    <p class="muted">이 컴퓨터의 브라우저에 저장됩니다. 두 개를 골라 '비교하기'를 누르면 고치기 전·후를 나란히 봅니다. 파일로 내보내 다른 컴퓨터에서 불러올 수도 있습니다.</p>
+    <div id="histList"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small" id="cmp">고른 두 개 비교하기</button>
+      <button class="btn small gray" id="exp">고른 기록 파일로 내보내기</button>
+      <label class="btn small gray" style="display:inline-block">파일 불러오기<input type="file" id="imp" accept=".json" multiple hidden></label>
+      <button class="btn small gray" id="del">고른 기록 지우기</button>
+    </div>
+  </div>
+  <div id="cmpBody"></div>
+</section>
+
+<section id="rules">
+  <div class="card">
+    <h2>시뮬 기준 11가지 — 왜 이 기준인가</h2>
+    <p class="muted"><b>이 11가지는 가상 플레이어로 재는 '시뮬 점수'입니다.</b> 새 편 검증의 '연구실 85점'은 이 점수입니다. ⑦ 종합 v2에서 개발 중 평가(사람 없음)와 개발 완료 평가(사람 시험·관문 포함, 출시 판정)를 나눠 봅니다.</p>
+    <p class="muted">사람이 모바일 게임을 '또 하고 싶다'고 느끼는 이유는 크게 셋입니다. ① 하는 동안 손이 바쁘고 웃기다(몰입), ② 한 판이 끝날 때 아쉽고 다음 목표가 보인다(한 판 더), ③ 내일 들어올 이유가 있다(습관). 아래 11가지는 이 셋을 숫자로 잴 수 있게 나눈 것입니다. 초록은 만점, 노랑은 절반, 빨강은 0점이며 가중치를 더해 100점 만점이 됩니다.</p>
+    <div id="rulesBody"></div>
+  </div>
+  <div class="card">
+    <h2>게임 쪽 연결 규칙 (새 편을 만들 때)</h2>
+    <p class="muted">연구실은 게임이 아래 이름들을 내놓기만 하면 어느 편이든 실험할 수 있습니다. 주소 뒤에 <code>?lab</code>이 붙으면 게임은 진짜 저장을 건드리지 않습니다.</p>
+    <table><tr><th>이름</th><th>뜻</th></tr>
+    <tr><td><code>window.__lab.start(mod)</code></td><td>새 판을 바로 시작 (인트로·설명 건너뜀)</td></tr>
+    <tr><td><code>window.__lab.S()</code></td><td>지금 판의 상태 (mode, t, nolbu, heung, dok, work, result…)</td></tr>
+    <tr><td><code>window.__lab.keys / press(code)</code></td><td>가상 플레이어가 누르는 키</td></tr>
+    <tr><td><code>window.__lab.rules / features</code></td><td>별 기준·재료 조건 / 출석·일감·도감 같은 재방문 장치</td></tr>
+    <tr><td><code>window.__lab.gains(result)</code></td><td>한 판 결과로 얻는 재료 (저장하지 않고 계산만)</td></tr>
+    <tr><td><code>window.__evlog</code></td><td>[시각, 'E'|'SAY'|'VOICE', 내용] 기록. 게임이 사건·대사·목소리마다 한 줄씩 남긴다</td></tr>
+    <tr><td><code>window.__labBot(dt)</code></td><td>연구실이 넣는 가상 플레이어. 게임은 매 프레임 이것을 부른다</td></tr>
+    </table>
+  </div>
+</section>
+<section id="human"></section>
+<section id="check"></section>
+<section id="sum"></section>
+<section id="viz"></section>
+</main>
+
+<script type="module">
+// ───────── 기본 설정 ─────────
+const EPISODES = [{ id: 'ipchun', title: '1편 · 입춘', url: 'index.html' }, { id: 'usu', title: '3편 · 우수', url: 'index.html?ep=usu' }, { id: 'gyeongchip', title: '5편 · 경칩', url: 'index.html?ep=gyeongchip' }, { id: 'chunbun', title: '6편 · 춘분', url: 'index.html?ep=chunbun' }, { id: 'cheongmyeong', title: '7편 · 청명', url: 'index.html?ep=cheongmyeong' }, { id: 'gogu', title: '8편 · 곡우', url: 'index.html?ep=gogu' }, { id: 'ipha', title: '9편 · 입하', url: 'index.html?ep=ipha' }, { id: 'soman', title: '10편 · 소만', url: 'index.html?ep=soman' }, { id: 'mangjong', title: '11편 · 망종', url: 'index.html?ep=mangjong' }, { id: 'dano', title: '12편 · 단오', url: 'index.html?ep=dano' }, { id: 'haji', title: '13편 · 하지', url: 'index.html?ep=haji' }, { id: 'soseo', title: '14편 · 소서', url: 'index.html?ep=soseo' }, { id: 'daeseo', title: '15편 · 대서', url: 'index.html?ep=daeseo' }];
+// 편 목록은 episodes/index.js에서 ready인 편을 읽어 바꾼다 (새 편을 만들면 저절로 나온다)
+import('./episodes/index.js').then(m => { const list = (m.EPISODES || []).filter(e => e.ready).sort((a, b) => a.no - b.no).map(e => ({ id: e.id, title: `${e.no}편 · ${e.name}`, url: e.id === 'ipchun' ? 'index.html' : `index.html?ep=${e.id}` }));
+  if (!list.length) return; EPISODES.splice(0, EPISODES.length, ...list); const sel = document.querySelector('#ep'); if (sel) { sel.innerHTML = EPISODES.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join(''); document.querySelector('#epUrl').value = EPISODES[0].url; }
+  if (window.__funlab && window.__funlab.onEpisodes) window.__funlab.onEpisodes(); }).catch(() => {});
+let CUR_BAG = null;   // 지금 실험의 아이템꾼 보따리(편마다 다름)
+const PROFILES = {
+  beginner: { name: '초보', color: '#3b9b5a', desc: '반응 0.65초, 손이 자주 빗나감, 2장만 쓰면 바로 챙김, 도깨비한테 한 번 맞아야 묵을 떠올림',
+    react: 0.65, noise: 140, diveMin: 170, diveMax: 330, bankAt: 2, mukAware: 1, wander: 0.15, tapRate: 5 },
+  normal: { name: '보통', color: '#3b6ea8', desc: '반응 0.38초, 3장에서 챙김, 도깨비가 오면 묵을 던짐',
+    react: 0.38, noise: 70, diveMin: 110, diveMax: 230, bankAt: 3, mukAware: 0, wander: 0.05, tapRate: 7 },
+  greedy: { name: '욕심쟁이', color: '#c0392b', desc: '반응 0.3초, 5장까지 버팀 ("한 장 더"를 즐김)',
+    react: 0.30, noise: 40, diveMin: 90, diveMax: 190, bankAt: 5, mukAware: 0, wander: 0.02, tapRate: 8 },
+  expert: { name: '숙련', color: '#1f6f5c', desc: '반응 0.22초, 손이 정확함, 4장에서 챙김, 도깨비를 보면 바로 묵을 던짐 (잘하는 사람의 천장)',
+    react: 0.22, noise: 25, diveMin: 80, diveMax: 170, bankAt: 4, mukAware: 0, wander: 0.01, tapRate: 9 },
+  child: { name: '아이(5~7세)', color: '#d4708a', desc: '반응 0.9초, 손이 자주 빗나가고 딴 데로 감, 1장만 써도 챙김, 도깨비를 두 번 맞아야 묵을 씀', opt: true,
+    react: 0.9, noise: 200, diveMin: 200, diveMax: 380, bankAt: 1, mukAware: 2, wander: 0.25, tapRate: 4 },
+  searcher: { name: '뒤지기꾼', color: '#8a5a2b', desc: '보통 + 자동 뒤지기에 더해 흥부가 숨었을 때 뒤질 곳을 일부러 더 뒤짐 (재료 모으는 사람)', opt: true,
+    react: 0.38, noise: 70, diveMin: 110, diveMax: 230, bankAt: 3, mukAware: 0, wander: 0.05, tapRate: 7, search: 5 },
+  itemer: { name: '아이템꾼', color: '#7a3da0', desc: '보통 + 보따리 1칸(누렁이 간식 2)을 챙겨 씀', opt: true,
+    react: 0.38, noise: 70, diveMin: 110, diveMax: 230, bankAt: 3, mukAware: 0, wander: 0.05, tapRate: 7, bag: ['nureongi', 'nureongi'] },
+};
+const NOTABLE = new Set(['woke', 'sleepAgain', 'frogOver', 'frogNet', 'frogBump', 'feed', 'furrowDone', 'planted', 'windStart', 'slide', 'slideCatch', 'heungSlip', 'carryLag', 'carryLost', 'roundRetry', 'breachCall', 'carryStep', 'carryStart', 'load', 'breachFixed', 'breachNew', 'breachHole', 'dokSplash', 'dokShoo', 'allFixed', 'catch', 'sheet', 'bank', 'reveal', 'bonk', 'dokEat', 'mukGet', 'excuse', 'burst', 'faceplant', 'escaped', 'dokAppear', 'more', 'peek', 'sneak', 'fastCatch', 'jumpOver', 'ssireumStart', 'ssireumWin', 'dokLost', 'dokGiveUp', 'dokCount', 'matGet', 'trailCoin', 'selfStart', 'selfSheet', 'runAway', 'quizAnswer', 'dokWarn', 'dokRaid', 'searchJunk', 'dokTaunt', 'dokVanish', 'bonusStart', 'bonusFlee', 'dokSoon', 'heungDokRun']);   // V21: 보너스 타임 시작·도망, 도깨비 3초 예고, 흥부 달아남 (엽전 한 닢씩 쌓이는 bonusCoin은 같은 손놀림의 되풀이라 '순간'으로 세지 않는다)
+const LOSS = new Set(['roundRetry', 'bonk', 'workLost', 'burst', 'breachHole', 'dokRaid']);
+const CAT = { // 타임라인 색
+  catch: ['잡기·일', '#d79b00'], sheet: ['잡기·일', '#d79b00'], bank: ['잡기·일', '#d79b00'], more: ['잡기·일', '#d79b00'],
+  reveal: ['찾기', '#3b6ea8'], peek: ['찾기', '#3b6ea8'], sneak: ['찾기', '#3b6ea8'], fastCatch: ['잡기·일', '#d79b00'], escaped: ['찾기', '#3b6ea8'], excuse: ['찾기', '#3b6ea8'], faceplant: ['찾기', '#3b6ea8'],
+  dokAppear: ['도깨비', '#7b4fa8'], dokEat: ['도깨비', '#7b4fa8'], mukGet: ['도깨비', '#7b4fa8'],
+  breachHole: ['손해', '#c0392b'], bonk: ['손해', '#c0392b'], burst: ['손해', '#c0392b'], workLost: ['손해', '#c0392b'],
+};
+
+// ───────── 재미 기준 11가지 (기준값은 여기서 바꾼다) ─────────
+const CRITERIA = [
+  { id: 'density', group: '몰입', name: '사건 밀도', w: 10, unit: '순간/분', better: 'high', g: 12, y: 8,
+    why: '사람은 1분에 열두 번 넘게 새로운 순간(1.5초 안의 사건은 하나로 셈)이 와야 "손이 바쁘다"고 느낍니다. 너무 드물면 멍해집니다.',
+    fix: '잡기·줍기·대사 같은 작은 사건을 늘리거나, 이동 거리를 줄이세요.' },
+  { id: 'gap', group: '몰입', name: '가장 긴 빈 시간', w: 15, unit: '초', better: 'low', g: 10, y: 14,
+    why: '10초 넘게 아무 일도 없으면 사람은 폰을 내려놓을지 고민합니다. 가장 지루한 순간이 게임의 인상을 정합니다.',
+    fix: '찾는 시간에 단서(기척·소리·화살표)를 주거나, 기다리는 구간에 작은 사건을 넣으세요.' },
+  { id: 'lines', group: '웃음', name: '대사 가짓수', w: 10, unit: '가지/판', better: 'high', g: 80, y: 50,
+    why: '해학 게임의 웃음은 "처음 듣는 말"에서 나옵니다. 한 판에 들리는 서로 다른 대사가 많을수록 오래 웃깁니다.',
+    fix: '상황별 대사 묶음을 늘리세요 (묶음당 6줄 이상).' },
+  { id: 'repeat', group: '웃음', name: '같은 대사 반복', w: 10, unit: '번', better: 'low', g: 3, y: 5,
+    why: '같은 농담을 다섯 번 들으면 웃음이 짜증으로 바뀝니다.',
+    fix: '가장 많이 반복된 대사(아래 그래프)의 묶음을 늘리거나 섞어 뽑기를 쓰세요.' },
+  { id: 'voice', group: '웃음', name: '같은 목소리 반복', w: 10, unit: '번/판', better: 'low', g: 2, y: 4,
+    why: '녹음 목소리는 글보다 강해서 반복되면 훨씬 빨리 질립니다.',
+    fix: '목소리 사이 간격을 늘리고, 한 판에 같은 녹음은 한 번만 쓰세요. 짧은 녹음을 더 만드세요.' },
+  { id: 'greed', group: '긴장', name: '욕심이 보상받나', w: 10, unit: '배', better: 'high', g: 0.9, y: 0.7,
+    why: '"한 장 더"처럼 위험을 걸 때 가끔 크게 이겨야 조마조마함이 즐거움이 됩니다. 욕심이 늘 손해면 아무도 위험을 걸지 않습니다.',
+    fix: '버틸수록 보상을 더 크게 하거나, 위험이 다가올 때 대처 수단(묵 던지기 등)을 주세요.', note: '욕심쟁이 평균 점수 ÷ 보통 평균 점수' },
+  { id: 'stars', group: '한 판 더', name: '별까지의 거리', w: 10, unit: '개', better: 'band', g: [1, 2.3], y: [0.6, 2.8],
+    why: '보통 사람이 별 1~2개를 받아야 "조금만 더 하면 3개!"라는 아쉬움이 생깁니다. 너무 쉬우면 목표가 없고, 너무 어려우면 포기합니다.',
+    fix: '별 기준 점수를 조정하세요. 결과 화면에 "다음 별까지 몇 닢"을 보여 주세요.', note: '보통 플레이어 평균 별' },
+  { id: 'skill', group: '한 판 더', name: '실력이 드러나나', w: 5, unit: '배', better: 'high', g: 1.25, y: 1.1,
+    why: '잘하는 사람이 확실히 더 벌어야 "연습하면 늘겠다"는 마음이 생깁니다. 초보와 보통의 점수가 비슷하면 실력을 키울 이유가 없습니다.',
+    fix: '빨리·정확히 할 때 덤을 주세요 (번개 잡기, 연속 보너스 등). 운(박·장터 소식)의 몫을 줄이세요.', note: '보통 평균 점수 ÷ 초보 평균 점수' },
+  { id: 'loss', group: '한 판 더', name: '답답함 (손해 횟수)', w: 5, unit: '번/분', better: 'low', g: 3, y: 5,
+    why: '손해(맞기·날리기·터지기)가 1분에 서너 번을 넘으면 억울함이 재미를 덮습니다.',
+    fix: '적이 덜 자주 나오게 하거나, 손해 직전에 경고를 주세요.' },
+  { id: 'unlock', group: '한 판 더', name: '다음 목표까지 판 수', w: 10, unit: '판', better: 'band', g: [2, 4], y: [1, 6],
+    why: '첫 접속 안에 (3~4판) 새 놀이가 열려야 "다음엔 뭐가 나올까"가 생깁니다. 10판이 넘으면 사람은 목표를 잊습니다.',
+    fix: '재료 조건이나 판당 재료량을 조정하세요. 어떤 재료가 막히는지 아래 표를 보세요.', note: '모든 판 평균 재료로 미니게임 재료를 다 모으는 데 걸리는 판 수 (엽전 구매 제외). 한 사람당 3판 이상 돌려야 믿을 만함' },
+  { id: 'return', group: '습관', name: '다시 올 이유', w: 10, unit: '/5', better: 'high', g: 5, y: 3,
+    why: '출석 선물, 오늘의 일감, 시간이 지나면 차는 기운, 모으는 도감, 판마다 바뀌는 조건 — 이 다섯이 "내일 또"를 만듭니다.',
+    fix: '빠진 장치를 넣으세요 (아래 목록 참고).' },
+];
+
+// ───────── 작은 도움 함수 ─────────
+const $ = s => document.querySelector(s);
+let toastT; function say(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 3500); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const fmt = (v, d = 1) => Number.isFinite(v) ? (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('ko-KR') : '—';
+const LIGHT = { g: '#2f8a3a', y: '#d79b00', r: '#c0392b', n: '#bbb' };
+const store = {
+  get() { try { const t = localStorage.getItem('funlab_v1') || '[]'; if (t !== this._t) { this._t = t; this._v = JSON.parse(t); } return this._v.slice(); } catch (e) { return []; } },
+  // 브라우저 저장 공간(약 5MB)이 차면 가장 오래된 실험부터 빼고 저장한다. 뺀 실험은 알려 준다(③에서 미리 내보내 두면 안전).
+  set(a) {
+    const b = a.slice(), dropped = [];
+    while (b.length) {
+      try { localStorage.setItem('funlab_v1', JSON.stringify(b)); break; }
+      catch (e) { if (b.length <= 1) { say('저장 공간이 꽉 찼습니다. 이 실험을 내보내기로 저장하세요.'); return; } const x = b.pop(); dropped.push(`${new Date(x.date).toLocaleString('ko-KR')} ${x.memo || ''}`.trim()); }
+    }
+    if (dropped.length) say(`저장 공간이 차서 오래된 실험 ${dropped.length}개를 뺐습니다: ${dropped.join(', ')}`);
+  },
+};
+
+// ───────── Claude 연결: MD 파일 저장과 Claude 보관함 ─────────
+let DL = null, DB = null;
+if (window.claude && window.claude.use) {
+  claude.use('downloads').then(d => { DL = d; }).catch(() => {});
+  claude.use('db').then(d => { DB = d; refreshSent(); }).catch(() => {});
+}
+const sent = new Set();
+async function refreshSent() {
+  if (!DB) return;
+  try { const q = await DB.collection('reports').get(); q.docs.forEach(d => sent.add(d.id)); if ($('#history').classList.contains('on')) renderHistory(); } catch (e) {}
+}
+// 재미연구실_열기.bat(serve.mjs, 8790번)으로 열었으면 재미연구실\평가기록\에 바로 저장한다
+async function localSave(name, data) {
+  if (location.port !== '8790') return false;
+  try { const r = await fetch('/__save?name=' + encodeURIComponent(name), { method: 'POST', body: data }); const j = await r.json(); if (j.ok) { say('재미연구실\\평가기록에 저장했습니다: ' + name); return true; } } catch (e) {}
+  return false;
+}
+async function saveFile(name, data, mime) {
+  if (await localSave(name, data)) return;
+  if (DL) { try { await DL.save({ filename: name, data }); say('파일을 저장했습니다.'); return; } catch (e) { if (e && e.code === 'declined') return say('저장을 취소했습니다.'); } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: mime || 'text/plain' })); a.download = name; a.click(); say('파일을 저장했습니다.'); } catch (e) { copyText(data); }
+}
+async function saveMd(exp) {
+  const md = toMarkdown(exp), name = `재미연구실_${exp.title.replace(/[^가-힣A-Za-z0-9]+/g, '')}_${new Date(exp.date).toLocaleDateString('sv')}.md`;
+  if (await localSave(name, md)) return;
+  if (DL) {
+    try { await DL.save({ filename: name, data: md }); say('MD 파일을 저장했습니다.'); return; }
+    catch (e) { if (e && e.code === 'declined') return say('저장을 취소했습니다.'); }
+  }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = name; a.click(); say('MD 파일을 저장했습니다.'); }
+  catch (e) { copyText(md); }
+}
+function copyText(t) { navigator.clipboard?.writeText(t).then(() => say('복사했습니다.'), () => say('복사하지 못했습니다.')); }
+async function sendToClaude(exp, quiet) {
+  if (!DB) { if (!quiet) say('Claude 보관함은 claude.ai 안에서 열었을 때만 쓸 수 있습니다. MD 파일로 저장하세요.'); return false; }
+  const A = analyze(exp);
+  const doc = { title: exp.title, date: exp.date, memo: exp.memo || '', runs: exp.runs.length, total: A.total, grade: grade(A.total)[0],
+    criteria: A.res.map(({ c, v, j }) => ({ id: c.id, name: c.name, value: Number.isFinite(v) ? Math.round(v * 100) / 100 : null, light: j })),
+    md: toMarkdown(exp) };
+  try { await DB.collection('reports').doc(exp.id).set(doc); sent.add(exp.id); if (!quiet) say('Claude 보관함에 보냈습니다. 대화창에서 "연구실 보고서 확인해 줘"라고 하면 됩니다.'); return true; }
+  catch (e) { if (!quiet) say('보내지 못했습니다: ' + (e && e.message || e)); return false; }
+}
+
+// ───────── 마크다운 보고서 ─────────
+const LMD = { g: '🟢', y: '🟡', r: '🔴', n: '⚪' };
+const BAK = { gold: '금은보화', rice: '엽전 꾸러미', dung: '똥' };
+const EVK = { woke: '잠 깨움', sleepAgain: '또 잠듦', frogOver: '개구리 넘기', frogNet: '채로 개구리 잡기', frogBump: '개구리에 놀람', feed: '송편 나눔', furrowDone: '한 고랑 갈기', planted: '나무 심기', windStart: '봄바람', slide: '웅덩이에 미끄러짐', slideCatch: '미끄러지다 잡기', heungSlip: '흥부 꽈당', runAway: '흥부가 튐', carryLag: '놀부가 처짐', carryLost: '흙짐 나르다 놓침', slip: '구석에서 빠져나감', roundRetry: '잡혀서 마당 다시', bonusStart: '보너스 타임 시작', bonusFlee: '보너스 타임 도망', dokSoon: '도깨비 3초 예고', heungDokRun: '흥부 달아남', dokTaunt: '도깨비와 티격태격', dokVanish: '도깨비 펑', dokWarn: '도깨비 예고', dokRaid: '도깨비가 일감 덮침', searchJunk: '뒤지니 먼지', breachCall: '터진 곳 알림', carryStep: '가는 길 티격태격', carryStart: '흙짐 지고 출발', load: '흙짐 붓기', breachFixed: '터진 곳 막음', breachNew: '둑이 또 터짐', breachHole: '도깨비가 구멍 냄', dokSplash: '도깨비 물장난', dokShoo: '물장난 쫓아냄', allFixed: '다 막음', catch: '잡기', sheet: '입춘첩 한 장', bank: '챙기기', reveal: '흥부 들킴', bonk: '도깨비에게 맞음', dokEat: '도깨비 묵 먹음', mukGet: '묵 줍기', excuse: '흥부 변명', burst: '흥부 터짐', faceplant: '덮치기 헛방', escaped: '흥부 도망', dokAppear: '도깨비 나옴', more: '한 장 더', peek: '흥부 기척', sneak: '흥부 놀림', fastCatch: '번개 잡기', jumpOver: '도깨비 뛰어넘기', ssireumStart: '씨름 시작', ssireumWin: '씨름 이김', dokLost: '도깨비가 놓침', dokGiveUp: '도깨비 포기', dokCount: '체 구멍 세기', matGet: '재료 얻음' };
+const evk = k => EVK[k] || k;
+function toMarkdown(exp) {
+  const A = analyze(exp), P = p => PROFILES[p]?.name || p;
+  const dg = c => c.id === 'greed' || c.id === 'stars' || c.id === 'skill' ? 2 : 1;
+  const L = [];
+  L.push(`# 재미 연구실 성적표 — ${exp.title}`, '');
+  L.push(`- 날짜: ${new Date(exp.date).toLocaleString('ko-KR')}`, `- 판 수: ${A.runs.length}판 (${[...new Set(A.runs.map(r => P(r.profile)))].join('·')}), 빠르기 ${exp.speed || '?'}배`);
+  if (exp.memo) L.push(`- 메모: ${exp.memo}`);
+  L.push('', `## 총점 ${A.total} / 100 — ${grade(A.total)[0]}`, '');
+  if (exp.probe) L.push(`- 불러오기 점검: 첫 화면까지 ${fmt(exp.probe.loadSec, 2)}초 · 깨진 경로 ${exp.probe.bad.length} · 불러올 때 오류 ${exp.probe.errs.length}`, ...[...exp.probe.bad, ...exp.probe.errs].slice(0, 6).map(x => `  - ${x}`));
+  if (exp.errTracked) { const errN = A.runs.reduce((s, r) => s + (r.errors || []).length, 0); L.push(`- 실행 오류 ${errN}건 · 못 끝낸 판 ${(exp.fails || []).length}판`, ...A.runs.flatMap(r => (r.errors || []).slice(0, 3).map(e => `  - ${PROFILES[r.profile]?.name || r.profile}: ${e}`)), ...(exp.fails || []).map(x => `  - 못 끝냄 ${PROFILES[x.profile]?.name || x.profile} (${x.at}): ${(x.errors || []).slice(0, 2).join(' / ')}`), ''); }
+  const bad = A.res.filter(x => x.j === 'r' || x.j === 'y').sort((a, b) => b.c.w - a.c.w);
+  L.push(bad.length ? `먼저 고칠 곳: ${bad.slice(0, 3).map(x => x.c.name).join(', ')}` : '모든 기준이 초록입니다.', '');
+  L.push('## 재미 기준', '', '| 신호 | 묶음 | 기준 | 값 | 합격선 | 점수 |', '|---|---|---|---:|---|---:|');
+  for (const { c, v, j } of A.res) L.push(`| ${LMD[j]} | ${c.group} | ${c.name} | ${c.id === 'unlock' && v >= 99 ? '막힘' : fmt(v, dg(c))} ${c.unit} | ${goalText(c)} | ${j === 'g' ? c.w : j === 'y' ? c.w / 2 : 0}/${c.w} |`);
+  if (bad.length) {
+    L.push('', '## 고칠 점', '');
+    for (const { c, v, j } of bad) L.push(`### ${LMD[j]} ${c.name} — ${fmt(v, dg(c))} ${c.unit}`, '', `- 왜: ${c.why}`, `- 고치는 법: ${c.fix}`, '');
+  }
+  L.push('## 플레이어별 평균', '', '| 플레이어 | 판 | 점수 | 별 | 잡기 | 번개 잡기 | 입춘첩 | 4장↑ | 터짐 |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const p of Object.keys(PROFILES)) {
+    const R = A.runs.filter(r => r.profile === p); if (!R.length) continue;
+    const m = k => fmt(avg(R.map(r => r.result[k] || 0)), 1);
+    L.push(`| ${P(p)} | ${R.length} | ${m('purse')} | ${m('stars')} | ${m('catches')} | ${m('fast')} | ${m('sheets')} | ${m('bigBanks')} | ${m('bursts')} |`);
+  }
+  L.push('', '## 재료·아이템', '', '| 플레이어 | 판 | 뒤짐 | 아이템 씀 | 짚 | 메밀 | 도토리 | 팥 | 비단 | 구슬 | 깃털 | 점수(보통 대비) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  { const base = avg(A.runs.filter(r => r.profile === 'normal').map(r => r.result.purse)) || 0;
+    for (const p of Object.keys(PROFILES)) { const R = A.runs.filter(r => r.profile === p); if (!R.length) continue; const mm = k => fmt(avg(R.map(r => (r.result.mats || {})[k] || 0)), 2), m = k => fmt(avg(R.map(r => r.result[k] || 0)), 1);
+      L.push(`| ${P(p)} | ${R.length} | ${m('searches')} | ${m('itemsUsed')} | ${mm('jip')} | ${mm('memil')} | ${mm('dotori')} | ${mm('pat')} | ${mm('silk')} | ${mm('bead')} | ${mm('feather')} | ${base ? fmt(avg(R.map(r => r.result.purse)) / base, 2) + '배' : '-'} |`); } }
+  const group = key => { const g = {}; A.runs.forEach(r => { const k = key(r); (g[k] = g[k] || []).push(r.result.purse); }); return Object.entries(g).map(([k, v]) => `| ${k} | ${v.length} | ${fmt(avg(v), 0)} |`); };
+  L.push('', '## 운이 점수에 주는 영향', '', '| 박 결과 | 판 | 평균 점수 |', '|---|---:|---:|', ...group(r => BAK[r.result.bak] || r.result.bak || '?'));
+  L.push('', '| 장터 소식 | 판 | 평균 점수 |', '|---|---:|---:|', ...group(r => r.mod));
+  const gaps = A.runs.flatMap(r => r.a.gaps.map(g => ({ ...g, who: P(r.profile) }))).sort((a, b) => b.len - a.len).slice(0, 8);
+  L.push('', '## 가장 긴 빈 시간 (앞뒤 사건)', '', '| 플레이어 | 시각 | 길이 | 앞 사건 → 뒤 사건 |', '|---|---:|---:|---|');
+  gaps.forEach(g => L.push(`| ${g.who} | ${fmt(g.at)}초 | ${fmt(g.len)}초 | ${evk(g.from || '')} → ${evk(g.to || '')} |`));
+  const says = {}; A.runs.forEach(r => Object.entries(r.a.says).forEach(([k, v]) => says[k] = Math.max(says[k] || 0, v)));
+  L.push('', '## 많이 반복된 대사 (한 판 최대)', '', '| 대사 | 번 |', '|---|---:|');
+  Object.entries(says).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([k, v]) => L.push(`| ${k.slice(2).replace(/\|/g, '/')} | ${v} |`));
+  const vo = {}; A.runs.forEach(r => Object.entries(r.a.voices).forEach(([k, v]) => vo[k] = Math.max(vo[k] || 0, v)));
+  L.push('', '## 목소리 (한 판 최대)', '', '| 녹음 | 번 |', '|---|---:|');
+  Object.entries(vo).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([k, v]) => L.push(`| ${k} | ${v} |`));
+  L.push('', '## 다음 목표(미니게임)까지', '', '| 재료 | 필요 | 판당 평균 | 걸리는 판 |', '|---|---:|---:|---:|');
+  Object.keys(A.need).forEach(k => L.push(`| ${({ brush: '붓', meok: '먹', hanji: '한지', sap: '삽', gamani: '가마니', malttuk: '말뚝' })[k] || k} | ${A.need[k]} | ${fmt(A.perRun[k], 2)} | ${Number.isFinite(A.unlockBy[k]) ? A.unlockBy[k] + '판' : '안 나옴'} |`));
+  L.push('', '## 다시 올 이유', '', ...A.retList.map(([n, ok]) => `- [${ok ? 'x' : ' '}] ${n}`));
+  L.push('', '## 판별 자세히', '', '| # | 플레이어 | 장터 소식 | 점수 | 별 | 잡기 | 입춘첩 | 4장↑ | 빈 시간 최대 | 사건/분 | 대사 가짓수 | 박 |', '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+  A.runs.forEach((r, i) => L.push(`| ${i + 1} | ${P(r.profile)} | ${r.mod} | ${r.result.purse} | ${r.result.stars || 0} | ${r.result.catches ?? ''} | ${r.result.sheets ?? ''} | ${r.result.bigBanks ?? ''} | ${fmt(r.a.maxGap)} | ${fmt(r.a.density)} | ${r.a.sayUnique} | ${BAK[r.result.bak] || r.result.bak || ''} |`));
+  L.push('', '---', '재미 연구실이 가상 플레이어로 측정한 결과입니다. 웃음·귀여움 같은 느낌은 잴 수 없으니 실제 사람 시험과 함께 보세요.');
+  return L.join('\n');
+}
+
+// ───────── 탭 ─────────
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
+  if (t === 'history') renderHistory();
+  if (window.__funlab && window.__funlab.onTab) window.__funlab.onTab(t);
+}
+
+// ───────── 실험 설정 화면 ─────────
+$('#ep').innerHTML = EPISODES.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('');
+$('#epUrl').value = EPISODES[0].url;
+const itemerLabel = () => { const c = window.__funlabV2 && window.__funlabV2.condOf ? window.__funlabV2.condOf($('#ep').value) : null, el = document.querySelector('#profiles input[value="itemer"]'); if (c && el) el.parentElement.querySelector('.muted').textContent = `보통 + 이 편의 아이템(${c.itemer.name || c.itemer.bag.join('·')})을 챙겨 씀 — 절기 측정 조건`; };
+$('#ep').onchange = () => { $('#epUrl').value = EPISODES.find(e => e.id === $('#ep').value).url; itemerLabel(); };
+setTimeout(itemerLabel, 1500);
+$('#profiles').innerHTML = Object.entries(PROFILES).map(([k, p]) => `<label class="chk"><input type="checkbox" value="${k}" ${p.opt ? '' : 'checked'}><span><b style="color:${p.color}">${p.name}</b><br><span class="muted">${esc(p.desc)}</span></span></label>`).join('');
+
+// ───────── 가상 플레이어 (사람처럼: 반응이 늦고, 손이 빗나가고, 성향이 있다) ─────────
+function makeBot(win, cfg, onMode) {
+  const L = win.__lab, B = { t: -9, tx: 0, ty: 0, lastTap: -9, wander: 0, choiceSeen: 0, mode: null, mt: 0 };
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  return function bot() {
+    const S = L.S(); if (!S) return;
+    if (S.mode !== B.mode) { B.mode = S.mode; B.mt = S.t; onMode(S.mode, S.t); win.__evlog && win.__evlog.push([+S.t.toFixed(2), 'MODE', S.mode]); }
+    const hold = new Set();
+    const n = S.nolbu, h = S.heung;
+    const press = c => L.press(c);
+    if (S.mode === 'bak') { if (S.t - B.lastTap > 1 / cfg.tapRate) { B.lastTap = S.t; press('Space'); } }
+    else if (S.mode === 'play' && S.ssireum) { if (S.t - B.lastTap > 1 / (cfg.tapRate * 1.2)) { B.lastTap = S.t; press('Space'); } }
+    else if (S.mode === 'play' && S.work) {
+      if ((S.work.bonus || S.work.runAt) && (S.work.dokT != null || S.dokSoon)) press('ArrowLeft');   // 보너스 타임에 도깨비가 오면 도망간다
+      else if (S.work.phase === 'write' || S.work.phase === 'carry') { if (S.t - B.lastTap > 1 / cfg.tapRate) { B.lastTap = S.t; press('Space'); } }
+      else if (S.work.phase === 'choice') {
+        if (!B.choiceSeen) B.choiceSeen = S.t;
+        const danger = S.dok.some(d => d.state === 'chase' && Math.abs(d.x - n.x) < 450);
+        if (danger && n.muk > 0 && S.stats.bonks >= cfg.mukAware) press('KeyK');
+        else if (danger && cfg.bag && S.bag && S.bag.pat > 0) press('Digit3');
+        if (S.t - B.choiceSeen > cfg.react + 0.4) { press(S.work.sheets >= cfg.bankAt || (danger && !n.muk) ? 'ArrowLeft' : 'ArrowRight'); B.choiceSeen = 0; }
+      }
+    } else if (S.mode === 'play') {
+      B.choiceSeen = 0;
+      if (S.t - B.t > cfg.react) {
+        B.t = S.t;
+        let tx = h.x, ty = h.y;
+        if (h.state === 'hide' && L.SPOTS[h.spot]) { tx = L.SPOTS[h.spot].x + 40; ty = S.spotY || h.y; }
+        if (Math.random() < cfg.wander) { B.wander = S.t + 1.2; B.wx = n.x + (Math.random() - .5) * 900; B.wy = n.y + (Math.random() - .5) * 120; }
+        if (S.t < B.wander) { tx = B.wx; ty = B.wy; }
+        const d = S.dok.find(d => d.state === 'chase' && Math.hypot(d.x - n.x, d.y - n.y) < 330);
+        B.throwNow = false;
+        if (d) { if (n.muk && S.stats.bonks >= cfg.mukAware) B.throwNow = true; else { tx = n.x + (n.x - d.x) * 3; ty = n.y + (n.y - d.y) * 3; } }
+        B.tx = tx + (Math.random() - .5) * cfg.noise; B.ty = ty + (Math.random() - .5) * cfg.noise * .3;
+        const dist = Math.hypot(h.x - n.x, (h.y - n.y) * 1.3);
+        B.dive = ['flee', 'wander', 'excuse'].includes(h.state) && n.state === 'run' && dist > 0 && dist < cfg.diveMin + Math.random() * (cfg.diveMax - cfg.diveMin) && Math.sign(h.x - n.x) === n.face;
+      }
+      if (B.throwNow) { press('KeyK'); B.throwNow = false; }
+      // 도깨비가 코앞이면 가끔 뛰어 넘는다 (초보는 덜, 잘하는 사람은 자주)
+      { const dk = S.dok.find(d => d.state === 'chase' && Math.abs(d.x - n.x) < 120 && Math.abs(d.y - n.y) < 50); if (dk && n.state === 'run' && !(n.jumpT > 0) && Math.random() < (cfg.react < 0.35 ? 0.5 : 0.25)) press('Space'); }
+      // 뒤지기꾼: 지나가다 뒤질 곳이 있으면 뒤진다 (흥부가 숨어 있거나 다시 숨으러 갈 때만)
+      if (cfg.search && L.nearSearch && (S.stats.searches || 0) < cfg.search && n.state === 'run' && (h.state === 'hide' || h.state === 'wander') && L.nearSearch(S) >= 0) press('KeyL');
+      // 아이템꾼: 상황에 맞춰 보따리 아이템을 누른다
+      if (cfg.bag && S.bag) {
+        if (h.state === 'hide') { B.hideT = B.hideT || S.t; } else B.hideT = 0;
+        const use = id => { const bb = ['ggultteok', 'pat', 'bujeok', 'nureongi', 'yeot'].filter(x => S.bag[x] > 0).slice(0, 3); const i = bb.indexOf(id); if (i >= 0) press('Digit' + (i + 1)); };
+        if (S.bag.nureongi > 0 && B.hideT && S.t - B.hideT > 6) { use('nureongi'); B.hideT = 0; }
+        if (S.bag.pat > 0 && S.dok.some(d => d.state === 'chase' && Math.hypot(d.x - n.x, d.y - n.y) < 300) && !n.muk) use('pat');
+        if (S.bag.ggultteok > 0 && h.state === 'flee' && h.stamina > 0.5 && Math.abs(h.x - n.x) > 260 && S.roundLeft < 25) use('ggultteok');
+        if (S.bag.bujeok > 0 && S.round === 2) use('bujeok');
+      }
+      if (B.tx < n.x - 25) hold.add('ArrowLeft'); if (B.tx > n.x + 25) hold.add('ArrowRight');
+      if (B.ty < n.y - 15) hold.add('ArrowUp'); if (B.ty > n.y + 15) hold.add('ArrowDown');
+      if (B.dive) { press('KeyJ'); B.dive = false; }
+    } else if (S.mode === 'quiz' && S.quiz && !S.quiz.done) {
+      // 서당 문제: 반응 시간 뒤에 고른다 (맞힐 확률: 초보 60%, 나머지 75%)
+      if (S.quiz.t > cfg.react * 2 + 0.6) { const ok = Math.random() < (cfg.react > 0.5 ? 0.6 : 0.75); press('Digit' + (1 + (ok ? S.quiz.ok : (S.quiz.ok + 1 + Math.floor(Math.random() * 2)) % 3))); }
+    } else if (S.mode !== 'result' && S.mode !== 'done' && S.modeT > 1.2) press('Enter');
+    for (const k of keys) L.keys[k] = hold.has(k);
+  };
+}
+
+// ───────── 실험 실행 ─────────
+let running = null;
+$('#stop').onclick = () => { if (running) running.stop = true; };
+$('#go').onclick = async () => {
+  const profs = [...document.querySelectorAll('#profiles input:checked')].map(i => i.value);
+  if (!profs.length) return say('가상 플레이어를 한 명 이상 고르세요.');
+  const reps = Math.max(1, Math.min(10, +$('#reps').value || 1)), speed = +$('#speed').value, url = $('#epUrl').value.trim() || 'index.html';
+  const ep = EPISODES.find(e => e.id === $('#ep').value) || { id: url, title: url };
+  running = { stop: false };
+  $('#go').disabled = true; $('#stop').disabled = false;
+  const exp = { id: 'x' + Date.now(), date: new Date().toISOString(), episode: ep.id, title: ep.title, memo: $('#memo').value.trim(), speed, runs: [], meta: null, errTracked: true, fails: [] };
+  // 절기별 측정 조건: 아이템꾼은 그 편의 보따리를 챙긴다 (funlab_v2.js COND ← episodes/<편>/rules.js RULES.lab)
+  const cond = window.__funlabV2 && window.__funlabV2.condOf ? window.__funlabV2.condOf(ep.id) : null;
+  exp.itemerBag = (cond && cond.itemer && cond.itemer.bag) || PROFILES.itemer.bag; exp.itemerName = (cond && cond.itemer && cond.itemer.name) || '누렁이 간식 2'; exp.season = cond ? cond.season : ''; CUR_BAG = exp.itemerBag;
+  $('#ticker').textContent = '불러오기 점검 중 (게임 하나만 띄워 첫 화면까지 시간·깨진 경로·오류를 잽니다)…';
+  exp.probe = await probeLoad(url);
+  const total = profs.length * reps; let done = 0;
+  const frames = $('#frames'); frames.innerHTML = '';
+  for (let r = 0; r < reps && !running.stop; r++) {
+    $('#ticker').textContent = `${r + 1}/${reps}째 판: ${profs.map(p => PROFILES[p].name).join('·')} 동시에 하는 중…`;
+    const res = await Promise.all(profs.map(p => playOne(frames, url, speed, p, r, () => { done += 0; })));
+    for (const x of res) if (x && x.fail) exp.fails.push(x); else if (x) { exp.runs.push(x); if (!exp.meta) exp.meta = x.meta; }
+    done += profs.length; $('#bar').style.width = (done / total * 100) + '%';
+  }
+  $('#go').disabled = false; $('#stop').disabled = true;
+  if (!exp.runs.length) { $('#ticker').textContent = `결과가 없습니다 (멈췄거나 게임을 못 불러옴)${exp.fails.length ? ' · 못 끝낸 판 ' + exp.fails.length + ': ' + (exp.fails[0].errors || []).slice(0, 2).join(' / ') : ''}`; return; }
+  const all = store.get(); all.unshift(exp); store.set(all.slice(0, 60));
+  try { window.__funlabV2 && window.__funlabV2.autoSnap(exp); } catch (e) {}
+  const ok = await sendToClaude(exp, true);
+  $('#ticker').textContent = `끝! ${exp.runs.length}판 기록${ok ? ' · Claude 보관함에 보냄' : ''}. 성적표로 이동합니다.`;
+  renderReport(exp); showTab('report');
+};
+
+function probeLoad(url) {
+  return new Promise(resolve => {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-2000px;top:0;width:960px;height:440px;border:0';
+    f.src = `${url}${url.includes('?') ? '&' : '?'}lab=1&probe=1&speed=1&hciEvery=6&r=${Date.now()}`; document.body.appendChild(f);
+    const t0 = performance.now();
+    const iv = setInterval(() => {
+      let w; try { w = f.contentWindow; } catch (e) { return; }
+      const ready = w && w.__lab && w.__lab.S && w.__lab.S();
+      if (!ready && performance.now() - t0 < 60000) return;
+      clearInterval(iv);
+      const out = { loadSec: ready ? (performance.now() - t0) / 1000 : NaN, bad: [], errs: [] };
+      try { out.bad = w.performance.getEntriesByType('resource').filter(e => e.responseStatus >= 400).map(e => decodeURIComponent(e.name.replace(location.origin + '/', '')) + ' (' + e.responseStatus + ')').slice(0, 30); } catch (e) {}
+      try { out.errs = [...new Set(w.__labErr || [])].slice(0, 30); } catch (e) {}
+      if (!ready) out.errs.unshift('60초 안에 게임이 준비되지 않음');
+      if (!ready) { setTimeout(() => f.remove(), 300); resolve(out); return; }
+      // 1배속으로 한 판을 시작해 6초 동안 프레임 수와 화면(HCI)을 잰다 — 재미연구소 v2.2 Q 영역
+      try { w.__lab.start(); } catch (e) {}
+      setTimeout(() => {
+        try { out.fps = w.__hciFps ? Math.round(w.__hciFps(3) * 10) / 10 : NaN; out.hci = w.__hciSummary ? w.__hciSummary() : null; out.view = f.clientWidth + '×' + f.clientHeight; } catch (e) {}
+        try { out.errs = [...new Set([...(out.errs || []), ...(w.__labErr || [])])].slice(0, 30); } catch (e) {}
+        setTimeout(() => f.remove(), 300); resolve(out);
+      }, 6000);
+    }, 100);
+  });
+}
+function playOne(frames, url, speed, prof, rep, tick) {
+  return new Promise(resolve => {
+    const box = document.createElement('div'); box.className = 'frame';
+    box.innerHTML = `<span class="tag">${PROFILES[prof].name} · ${rep + 1}판</span>`;
+    const f = document.createElement('iframe');
+    f.src = `${url}${url.includes('?') ? '&' : '?'}lab=1&speed=${speed}&r=${Date.now()}${Math.random()}`;
+    box.appendChild(f); frames.appendChild(box);
+    const started = performance.now(); let finished = false, began = false, loadSec = NaN;
+    // 실행 오류를 모은다 (재미연구소 v2 E4)
+    const errs = [];
+    const hook = () => { try { const w = f.contentWindow; if (!w || w.__labHooked) return; w.__labHooked = true; (w.__labErr || []).forEach(m => errs.push(String(m)));
+      w.addEventListener('error', e => errs.push(String(e.message || e.type).slice(0, 200)));
+      w.addEventListener('unhandledrejection', e => errs.push('약속 실패: ' + String(e.reason && (e.reason.message || e.reason)).slice(0, 180)));
+      const ce = w.console.error.bind(w.console); w.console.error = (...a) => { errs.push(a.map(x => String(x && x.message || x)).join(' ').slice(0, 200)); ce(...a); };
+    } catch (e) {} };
+    f.addEventListener('load', hook);
+    const finish = (ok) => {
+      if (finished) return; finished = true; clearInterval(watch);
+      try {
+        const w = f.contentWindow, L = w.__lab, S = L && L.S();
+        if (!ok || !S || !S.result) { box.querySelector('.tag').textContent += ' · 실패'; resolve(running && running.stop ? null : { fail: true, profile: prof, loadSec, errors: errs.slice(0, 20), at: S ? S.mode + ' ' + Math.round(S.t) + '초' : '불러오기' }); return; }
+        const result = JSON.parse(JSON.stringify(S.result));
+        const gains = L.gains(result);
+        resolve({ profile: prof, loadSec, errors: errs.slice(0, 20), mod: S.mod ? S.mod.name : '없음', result, stats: JSON.parse(JSON.stringify(S.stats || {})), log: (w.__evlog || []).slice(), gains: gains && gains.got, meta: { rules: L.rules, features: L.features, title: L.title }, hci: w.__hciSummary ? w.__hciSummary() : null });
+        box.querySelector('.tag').textContent += ` · ${result.purse}닢`;
+      } catch (e) { console.error(e); resolve(null); }
+      setTimeout(() => { f.src = 'about:blank'; }, 1500);
+    };
+    const watch = setInterval(() => {
+      if (running && running.stop) return finish(false);
+      if (performance.now() - started > 6 * 60 * 1000) return finish(false);
+      let w; try { w = f.contentWindow; } catch (e) { return; }
+      hook();
+      if (!w || !w.__lab) return;
+      if (!began) { began = true; loadSec = (performance.now() - started) / 1000; w.__labBot = makeBot(w, PROFILES[prof], (mode) => { if (mode === 'result') setTimeout(() => finish(true), 300); }); w.__lab.start(undefined, { bag: (prof === 'itemer' && CUR_BAG) || PROFILES[prof].bag || [] }); }
+      const S = w.__lab.S(), log = w.__evlog || [];
+      const last = log.filter(x => x[1] === 'SAY').slice(-1)[0];
+      if (last && prof === 'normal') $('#ticker').textContent = `[보통] ${S.mode} ${Math.round(S.t)}초 — “${last[2].slice(2)}”`;
+    }, 500);
+  });
+}
+
+// ───────── 분석 ─────────
+function analyzeRun(run) {
+  const log = run.log;
+  const ev = log.filter(x => x[1] === 'E');
+  // 놀이 구간(play)만 잘라서 빈 시간을 잰다
+  const modes = log.filter(x => x[1] === 'MODE');
+  const segs = []; let st = null;
+  for (const [t, , m] of modes) { if (m === 'play' && st == null) st = t; else if (m !== 'play' && st != null) { segs.push([st, t]); st = null; } }
+  if (st != null) segs.push([st, log.length ? log[log.length - 1][0] : st]);
+  if (!segs.length && ev.length) segs.push([0, ev[ev.length - 1][0]]);
+  const playSec = segs.reduce((a, [s, e]) => a + (e - s), 0);
+  const gaps = [];
+  for (const [s, e] of segs) {
+    const ts = [[s, '마당 시작'], ...ev.filter(x => NOTABLE.has(x[2]) && x[0] >= s && x[0] <= e).map(x => [x[0], x[2]]), [e, '마당 끝']];
+    for (let i = 1; i < ts.length; i++) gaps.push({ len: ts[i][0] - ts[i - 1][0], at: ts[i - 1][0], from: ts[i - 1][1], to: ts[i][1] });
+  }
+  // 1.5초 안에 몰린 사건은 '한 순간'으로 센다 (잡기→첫 장 쓰기가 한꺼번에 세지지 않게)
+  let notable = 0, lastT = -9; for (const x of ev) if (NOTABLE.has(x[2])) { if (x[0] - lastT > 1.5) notable++; lastT = x[0]; }
+  const losses = ev.filter(x => LOSS.has(x[2])).length;
+  const says = {}; log.filter(x => x[1] === 'SAY').forEach(x => says[x[2]] = (says[x[2]] || 0) + 1);
+  const voices = {}; log.filter(x => x[1] === 'VOICE').forEach(x => voices[x[2]] = (voices[x[2]] || 0) + 1);
+  const evc = {}; ev.forEach(x => evc[x[2]] = (evc[x[2]] || 0) + 1);
+  return {
+    playSec, segs, gaps, maxGap: Math.max(0, ...gaps.map(g => g.len)),
+    density: notable / Math.max(0.1, playSec / 60), lossRate: losses / Math.max(0.1, playSec / 60),
+    sayUnique: Object.keys(says).length, sayTotal: Object.values(says).reduce((a, b) => a + b, 0), sayMax: Math.max(0, ...Object.values(says)), says,
+    voiceMax: Math.max(0, ...Object.values(voices)), voices, evc,
+  };
+}
+function judge(c, v) {
+  if (!Number.isFinite(v)) return 'n';
+  if (c.better === 'high') return v >= c.g ? 'g' : v >= c.y ? 'y' : 'r';
+  if (c.better === 'low') return v <= c.g ? 'g' : v <= c.y ? 'y' : 'r';
+  return v >= c.g[0] && v <= c.g[1] ? 'g' : v >= c.y[0] && v <= c.y[1] ? 'y' : 'r';
+}
+function goalText(c) {
+  if (c.better === 'high') return `초록 ${c.g}${c.unit} 이상 · 노랑 ${c.y} 이상`;
+  if (c.better === 'low') return `초록 ${c.g}${c.unit} 이하 · 노랑 ${c.y} 이하`;
+  return `초록 ${c.g[0]}~${c.g[1]}${c.unit} · 노랑 ${c.y[0]}~${c.y[1]}`;
+}
+function analyze(exp) {
+  const runs = exp.runs.map(r => ({ ...r, a: analyzeRun(r) }));
+  const by = p => runs.filter(r => r.profile === p);
+  const purse = p => avg(by(p).map(r => r.result.purse));
+  const meta = exp.meta || { rules: {}, features: {} };
+  // 다음 목표까지 판 수: 보통(없으면 전체) 플레이어의 판당 재료로 계산
+  const base = runs; // 재료는 판마다 운이 커서 모든 판의 평균을 쓴다
+  const need = meta.rules.need || {};
+  const perRun = {}; for (const k of Object.keys(need)) perRun[k] = avg(base.map(r => (r.gains && r.gains[k]) || 0));
+  const unlockBy = Object.fromEntries(Object.keys(need).map(k => [k, perRun[k] > 0 ? Math.ceil(need[k] / perRun[k]) : Infinity]));
+  const unlock = Object.keys(need).length ? Math.max(...Object.values(unlockBy)) : NaN;
+  const f = meta.features || {};
+  const retList = [['출석 선물', !!f.attendance], ['오늘의 일감', !!f.dailyTasks], ['시간 따라 차는 기운', !!f.energy], ['모으는 도감 (20개 이상)', (f.collection || 0) >= 20], ['판마다 바뀌는 조건 (4가지 이상)', (f.runModifiers || 0) >= 4]];
+  const vals = {
+    density: avg(runs.map(r => r.a.density)),
+    gap: Math.max(...runs.map(r => r.a.maxGap)),
+    lines: avg(runs.map(r => r.a.sayUnique)),
+    repeat: Math.max(...runs.map(r => r.a.sayMax)),
+    voice: Math.max(...runs.map(r => r.a.voiceMax)),
+    greed: by('greedy').length && by('normal').length ? purse('greedy') / purse('normal') : NaN,
+    skill: by('beginner').length && by('normal').length ? purse('normal') / purse('beginner') : NaN,
+    stars: avg((by('normal').length ? by('normal') : runs).map(r => r.result.stars)),
+    loss: avg(runs.map(r => r.a.lossRate)),
+    unlock: Number.isFinite(unlock) ? unlock : (Object.keys(need).length ? 99 : NaN),
+    return: retList.filter(x => x[1]).length,
+  };
+  let score = 0, max = 0;
+  const res = CRITERIA.map(c => { const v = vals[c.id], j = judge(c, v); if (j !== 'n') { max += c.w; score += j === 'g' ? c.w : j === 'y' ? c.w / 2 : 0; } return { c, v, j }; });
+  const total = max ? Math.round(score / max * 100) : 0;
+  return { runs, res, total, vals, perRun, unlockBy, need, retList, meta };
+}
+window.__funlab = { analyze: e => analyze(e), makeBot, CRITERIA, PROFILES, EPISODES, store, grade, judge, goalText, say, esc, fmt, avg, LIGHT, copyText, saveFile, getDB: () => DB, onTab: null };
+function grade(t) { return t >= 85 ? ['아주 좋음', '#2f8a3a'] : t >= 70 ? ['좋음', '#5a9a2a'] : t >= 50 ? ['보통 — 고칠 곳 있음', '#d79b00'] : ['많이 고쳐야 함', '#c0392b']; }
+
+// ───────── SVG 그래프 ─────────
+function svgTimeline(runs) {
+  const W = 1100, rowH = 30, H = 40 + runs.length * rowH, L = 120;
+  const maxT = Math.max(...runs.map(r => r.a.playSec)) || 1;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  runs.forEach((r, i) => {
+    const y = 20 + i * rowH, offs = []; let acc = 0; for (const [a, b] of r.a.segs) { offs.push([a, b, acc]); acc += b - a; }
+    const X = t => { const o = offs.find(([a, b]) => t >= a && t <= b); return o ? L + (o[2] + t - o[0]) / maxT * (W - L - 10) : null; };
+    s += `<text x="4" y="${y + 14}" font-size="13" fill="${PROFILES[r.profile]?.color || '#333'}">${PROFILES[r.profile]?.name || r.profile} ${r.result.purse}닢</text>`;
+    s += `<rect x="${L}" y="${y + 4}" width="${r.a.playSec / maxT * (W - L - 10)}" height="16" rx="4" fill="#f1e8d6"/>`;
+    for (const g of r.a.gaps) if (g.len > 8) { const x1 = X(g.at), x2 = X(g.at + g.len); if (x1 != null && x2 != null) s += `<rect x="${x1}" y="${y + 2}" width="${Math.max(2, x2 - x1)}" height="20" fill="${g.len > 10 ? '#c0392b' : '#d79b00'}" opacity=".25"><title>빈 시간 ${fmt(g.len)}초 (${evk(g.from)} → ${evk(g.to)})</title></rect>`; }
+    for (const [t, , e] of r.log.filter(x => x[1] === 'E' && CAT[x[2]])) { const x = X(t); if (x != null) s += `<circle cx="${x}" cy="${y + 12}" r="3.2" fill="${CAT[e][1]}"><title>${evk(e)} ${fmt(t)}초</title></circle>`; }
+  });
+  s += `<text x="${L}" y="${H - 4}" font-size="12" fill="#7a6650">0초</text><text x="${W - 10}" y="${H - 4}" font-size="12" fill="#7a6650" text-anchor="end">${Math.round(maxT)}초 (놀이 시간만)</text></svg>`;
+  return s;
+}
+function svgBars(items, { color = '#3b6ea8', unit = '', max, mark } = {}) {
+  if (!items.length) return '<div class="muted">자료 없음</div>';
+  const W = 540, rowH = 24, L = 210, H = items.length * rowH + 8; const M = max || Math.max(...items.map(x => x[1])) || 1;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  items.forEach(([k, v, c], i) => {
+    const y = 4 + i * rowH, w = v / M * (W - L - 50);
+    s += `<text x="${L - 6}" y="${y + 15}" font-size="12.5" text-anchor="end" fill="#2f2218">${esc(k.length > 22 ? k.slice(0, 21) + '…' : k)}</text>`;
+    s += `<rect x="${L}" y="${y + 3}" width="${Math.max(1, w)}" height="16" rx="3" fill="${c || (mark && v > mark ? '#c0392b' : color)}"/><text x="${L + w + 5}" y="${y + 15}" font-size="12" fill="#7a6650">${fmt(v, 0)}${unit}</text>`;
+  });
+  return s + '</svg>';
+}
+function svgScores(runs, stars) {
+  const W = 540, H = 240, L = 40, B = 30; const M = Math.max(...runs.map(r => r.result.purse), ...(stars || [0])) * 1.1 || 1;
+  const bw = (W - L - 10) / runs.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  (stars || []).forEach((v, i) => { const y = H - B - v / M * (H - B - 10); s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#d79b00" stroke-dasharray="4 4"/><text x="${L - 4}" y="${y + 4}" font-size="11" text-anchor="end" fill="#d79b00">★${i + 1}</text>`; });
+  runs.forEach((r, i) => { const h = r.result.purse / M * (H - B - 10), x = L + i * bw + bw * .15; s += `<rect x="${x}" y="${H - B - h}" width="${bw * .7}" height="${h}" rx="4" fill="${PROFILES[r.profile]?.color || '#888'}"><title>${r.mod}</title></rect><text x="${x + bw * .35}" y="${H - B - h - 4}" font-size="11" text-anchor="middle">${r.result.purse}</text><text x="${x + bw * .35}" y="${H - 12}" font-size="11" text-anchor="middle" fill="#7a6650">${PROFILES[r.profile]?.name || ''}</text>`; });
+  return s + '</svg>';
+}
+function svgHist(gaps) {
+  const bins = [[0, 2], [2, 4], [4, 6], [6, 8], [8, 10], [10, 12], [12, 99]]; const cnt = bins.map(([a, b]) => gaps.filter(g => g.len >= a && g.len < b).length);
+  return svgBars(bins.map(([a, b], i) => [b === 99 ? `${a}초 넘음` : `${a}~${b}초`, cnt[i], a >= 10 ? '#c0392b' : a >= 8 ? '#d79b00' : '#3b6ea8']), { unit: '번' });
+}
+
+// ───────── 성적표 그리기 ─────────
+function renderReport(exp) {
+  const A = analyze(exp); const [gname, gcol] = grade(A.total);
+  const allGaps = A.runs.flatMap(r => r.a.gaps);
+  const says = {}; A.runs.forEach(r => Object.entries(r.a.says).forEach(([k, v]) => says[k] = Math.max(says[k] || 0, v)));
+  const topSay = Object.entries(says).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => [k.slice(2), v]);
+  const vo = {}; A.runs.forEach(r => Object.entries(r.a.voices).forEach(([k, v]) => vo[k] = Math.max(vo[k] || 0, v)));
+  const topVo = Object.entries(vo).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const worst = A.res.filter(x => x.j === 'r' || x.j === 'y').sort((a, b) => b.c.w - a.c.w);
+  $('#reportBody').innerHTML = `
+  <div class="card"><div class="score">
+    <div class="big">${A.total}<small> / 100</small></div>
+    <div><span class="grade" style="background:${gcol}">${gname}</span>
+      <div style="margin-top:8px"><b>${esc(exp.title)}</b> · ${new Date(exp.date).toLocaleString('ko-KR')} · ${A.runs.length}판 ${exp.memo ? '· 메모: ' + esc(exp.memo) : ''}</div>
+      ${exp.errTracked ? (() => { const errN = A.runs.reduce((s, r) => s + (r.errors || []).length, 0), fl = (exp.fails || []).length; return `<div style="margin-top:4px;color:${errN || fl ? '#c0392b' : '#2f8a3a'}">실행 오류 ${errN}건 · 못 끝낸 판 ${fl}판${errN || fl ? ' — 내용은 MD 미리보기에 있습니다' : ''}</div>`; })() : ''}
+      <div class="muted">${worst.length ? '먼저 고칠 곳: ' + worst.slice(0, 3).map(x => `<b>${x.c.name}</b>`).join(', ') : '모든 기준이 초록입니다. 이제 실제 사람 10명에게 시켜 보세요.'}</div></div>
+  </div></div>
+  <div class="card"><h2>보고서 저장·보내기</h2>
+    <div class="row"><button class="btn small" id="mdSave">MD 파일로 저장</button><button class="btn small" id="mdSend">${sent.has(exp.id) ? 'Claude에게 다시 보내기' : 'Claude에게 보내기'}</button><button class="btn small gray" id="mdCopy">MD 복사</button>
+    <span class="muted" style="align-self:center">${sent.has(exp.id) ? '✅ Claude 보관함에 있음 — 대화창에서 "연구실 보고서 확인해 줘"라고 하면 됩니다' : 'Claude에게 보내면 대화창에서 바로 분석을 받을 수 있습니다'}</span></div>
+    <details style="margin-top:10px"><summary>MD 미리보기</summary><pre id="mdPrev" style="white-space:pre-wrap;font-size:12.5px;background:#fbf6ea;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:480px;overflow:auto"></pre></details></div>
+  <div class="card"><h2>재미 기준 11가지</h2><div class="crit">${A.res.map(({ c, v, j }) => `
+    <div class="c ${j}"><h3><span>${c.name} <span class="muted" style="font-size:13px">${c.group} · ${c.w}점</span></span><span class="light" style="background:${LIGHT[j]}"></span></h3>
+    <div class="val">${c.id === 'unlock' && v >= 99 ? '막힘' : fmt(v, c.id === 'greed' || c.id === 'stars' || c.id === 'skill' ? 2 : 1)} <span class="muted" style="font-size:14px">${c.unit}</span></div>
+    <div class="goal">${goalText(c)}${c.note ? ' · ' + c.note : ''}</div>
+    <div class="why">${c.why}</div><div class="fix">고치는 법: ${c.fix}</div></div>`).join('')}</div></div>
+  <div class="card"><h2>판별 흐름 — 언제 무슨 일이 있었나</h2>
+    <div class="legend"><span><i style="background:#d79b00"></i>잡기·일</span><span><i style="background:#3b6ea8"></i>찾기</span><span><i style="background:#7b4fa8"></i>도깨비</span><span><i style="background:#c0392b"></i>손해</span><span><i style="background:#c0392b;opacity:.3;border-radius:2px"></i>빈 시간 (8초 넘음)</span></div>
+    ${svgTimeline(A.runs)}</div>
+  <div class="charts">
+    <div class="card"><h2>플레이어별 점수와 별 기준</h2>${svgScores(A.runs, A.meta.rules.stars)}<p class="muted">막대에 마우스를 올리면 그 판의 장터 소식이 보입니다.</p></div>
+    <div class="card"><h2>빈 시간 분포</h2>${svgHist(allGaps)}<p class="muted">빨간 칸이 많을수록 지루한 순간이 잦습니다.</p></div>
+    <div class="card"><h2>가장 많이 반복된 대사 (한 판 최대)</h2>${svgBars(topSay, { color: '#3b6ea8', unit: '번', mark: 3 })}</div>
+    <div class="card"><h2>목소리 사용 (한 판 최대)</h2>${svgBars(topVo, { color: '#7b4fa8', unit: '번', mark: 2 })}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>다음 목표(미니게임)까지 — 재료별</h2>
+    <table><tr><th>재료</th><th class="num">필요</th><th class="num">판당 평균</th><th class="num">모으는 데 걸리는 판</th></tr>
+    ${Object.keys(A.need).map(k => `<tr><td>${({ brush: '붓', meok: '먹', hanji: '한지', sap: '삽', gamani: '가마니', malttuk: '말뚝' })[k] || k}</td><td class="num">${A.need[k]}</td><td class="num">${fmt(A.perRun[k], 2)}</td><td class="num" style="color:${A.unlockBy[k] > 4 ? '#c0392b' : '#2f8a3a'}">${Number.isFinite(A.unlockBy[k]) ? A.unlockBy[k] + '판' : '안 나옴'}</td></tr>`).join('')}</table>
+    <h3 style="margin-top:14px">다시 올 이유</h3><div>${A.retList.map(([n, ok]) => `<span style="margin-right:14px">${ok ? '✅' : '⬜'} ${n}</span>`).join('')}</div>
+  </div>
+  <div class="card"><h2>판별 자세히</h2><table><tr><th>플레이어</th><th>장터 소식</th><th class="num">점수</th><th class="num">별</th><th class="num">잡기</th><th class="num">입춘첩</th><th class="num">4장↑</th><th class="num">빈 시간 최대</th><th class="num">사건/분</th><th class="num">대사 가짓수</th><th>박</th></tr>
+    ${A.runs.map(r => `<tr><td style="color:${PROFILES[r.profile]?.color}">${PROFILES[r.profile]?.name || r.profile}</td><td>${esc(r.mod)}</td><td class="num">${r.result.purse}</td><td class="num">${'★'.repeat(r.result.stars || 0)}</td><td class="num">${r.result.catches ?? ''}</td><td class="num">${r.result.sheets ?? ''}</td><td class="num">${r.result.bigBanks ?? ''}</td><td class="num">${fmt(r.a.maxGap)}초</td><td class="num">${fmt(r.a.density)}</td><td class="num">${r.a.sayUnique}</td><td>${({ gold: '금은보화', rice: '엽전 꾸러미', dung: '똥' })[r.result.bak] || r.result.bak || ''}</td></tr>`).join('')}</table>
+    <details style="margin-top:10px"><summary>이 실험 파일로 내보내기</summary><button class="btn small gray" id="expOne" style="margin-top:8px">내보내기</button></details>
+  </div>`;
+  const b = $('#expOne'); if (b) b.onclick = () => download([exp]);
+  $('#mdPrev').textContent = toMarkdown(exp);
+  $('#mdSave').onclick = () => saveMd(exp);
+  $('#mdCopy').onclick = () => copyText(toMarkdown(exp));
+  $('#mdSend').onclick = async () => { if (await sendToClaude(exp)) renderReport(exp); };
+}
+
+// ───────── 기록·비교 ─────────
+function renderHistory() {
+  const all = store.get();
+  $('#histList').innerHTML = all.length ? `<table><tr><th></th><th>날짜</th><th>편</th><th>메모</th><th class="num">판</th><th class="num">점수</th><th>보냄</th><th></th></tr>${all.map((e, i) => { const t = analyze(e).total; return `<tr><td><input type="checkbox" data-i="${i}"></td><td>${new Date(e.date).toLocaleString('ko-KR')}</td><td>${esc(e.title)}</td><td>${esc(e.memo || '')}</td><td class="num">${e.runs.length}</td><td class="num"><b style="color:${grade(t)[1]}">${t}</b></td><td>${sent.has(e.id) ? '✅ Claude' : ''}</td><td><button class="btn small" data-open="${i}">성적표</button></td></tr>`; }).join('')}</table>` : '<div class="empty">기록이 없습니다.</div>';
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { renderReport(store.get()[+b.dataset.open]); showTab('report'); });
+}
+const picked = () => [...document.querySelectorAll('#histList input:checked')].map(i => store.get()[+i.dataset.i]);
+$('#cmp').onclick = () => {
+  const p = picked(); if (p.length !== 2) return say('기록 두 개를 고르세요.');
+  const [b, a] = p.sort((x, y) => x.date < y.date ? -1 : 1).map(analyze);
+  const row = (n, vb, va, better, d = 1) => { const diff = Math.round((va - vb) * 10 ** d) / 10 ** d; const good = better === 'low' ? diff < 0 : better === 'high' ? diff > 0 : null; return `<tr><td>${n}</td><td class="num">${fmt(vb, d)}</td><td class="num">${fmt(va, d)}</td><td class="num ${good == null || !diff ? '' : good ? 'up' : 'down'}">${diff > 0 ? '▲' : diff < 0 ? '▼' : ''} ${fmt(Math.abs(diff), d)}</td></tr>`; };
+  $('#cmpBody').innerHTML = `<div class="card"><h2>고치기 전 → 뒤</h2><p class="muted">앞: ${esc(p[0].memo || new Date(p[0].date).toLocaleString('ko-KR'))} / 뒤: ${esc(p[1].memo || new Date(p[1].date).toLocaleString('ko-KR'))}. 초록 화살표가 좋아진 쪽입니다.</p>
+    <table><tr><th>기준</th><th class="num">전</th><th class="num">후</th><th class="num">변화</th></tr>
+    ${row('총점', b.total, a.total, 'high', 0)}
+    ${CRITERIA.map(c => row(c.name, b.vals[c.id], a.vals[c.id], c.better === 'band' ? null : c.better, c.id === 'greed' || c.id === 'stars' || c.id === 'skill' ? 2 : 1)).join('')}</table></div>`;
+};
+let delArm = 0;
+$('#del').onclick = () => { const ids = new Set(picked().map(e => e.id)); if (!ids.size) return say('지울 기록을 고르세요.');
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); $('#del').textContent = `정말 ${ids.size}개 지우기 (한 번 더 누름)`; return; }
+  delArm = 0; $('#del').textContent = '고른 기록 지우기'; store.set(store.get().filter(e => !ids.has(e.id))); renderHistory(); say('지웠습니다.'); };
+$('#exp').onclick = () => { const p = picked(); if (!p.length) return say('내보낼 기록을 고르세요.'); download(p); };
+// 파일 내려받기가 막힌 곳(클로드 화면 안)에서는 복사로 대신한다
+function download(list) {
+  const text = JSON.stringify(list);
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = `funlab_${new Date().toLocaleDateString('sv')}.json`; a.click(); } catch (e) {}
+  navigator.clipboard?.writeText(text).then(() => say('파일로 저장했습니다. 저장이 막힌 화면이면 클립보드에 복사됐으니 메모장에 붙여 .json으로 저장하세요.'), () => say('파일로 저장했습니다.'));
+}
+$('#imp').onchange = async e => {
+  const all = store.get(); let n = 0;
+  for (const file of e.target.files) {
+    try {
+      const d = JSON.parse(await file.text());
+      if (Array.isArray(d)) { d.forEach(x => { if (x.runs) { all.unshift(x); n++; } }); }
+      else if (d.log && d.res) { // tools/humanplay.py 결과 한 판
+        const prof = (file.name.match(/h_(\w+)\.json/) || [])[1] || 'normal';
+        all.unshift({ id: 'i' + Date.now() + n, date: new Date().toISOString(), episode: 'import', title: '불러온 기록 (' + file.name + ')', memo: 'humanplay.py', runs: [{ profile: prof, mod: '?', result: d.res, stats: d.stats, log: d.log, gains: null }], meta: null }); n++;
+      }
+    } catch (err) { say(file.name + ': 읽을 수 없는 파일'); }
+  }
+  store.set(all.slice(0, 60)); renderHistory(); say(`${n}개 불러옴`);
+};
+
+// 기준 설명 탭
+$('#rulesBody').innerHTML = `<table><tr><th>묶음</th><th>기준</th><th class="num">점수</th><th>합격선</th><th>왜</th></tr>${CRITERIA.map(c => `<tr><td>${c.group}</td><td><b>${c.name}</b></td><td class="num">${c.w}</td><td>${goalText(c)}</td><td>${c.why}</td></tr>`).join('')}</table>`;
+if (store.get().length) renderReport(store.get()[0]);
+</script>
+<script type="module" src="funlab_v2.js?v=2.3a"></script>
+</body>
+</html>

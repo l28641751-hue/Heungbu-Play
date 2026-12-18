@@ -1,0 +1,408 @@
+// 흥부야 부자되자 — 흥부네 집 화면: 마당 · 텃밭 · 사기 · 사건 장면 (규칙은 home_rules.js, 제작지침 19-51)
+// main.js 가 그리기 도우미 묶음 G 를 넘겨 준다. 장면 이름은 'home' 하나이고 안에서 마당(yard)과 텃밭(field)을 오간다.
+// 마당 좌표는 그림 크기 2520×1080 기준. 가운데 1920 폭 안에 누를 것을 모두 둔다(16:9 화면에서도 보이게).
+import * as H from './home_rules.js';
+import { NUM } from './numbers.js';
+const W0 = 2520, H0 = 1080, VH = 720, E = NUM.econ;
+
+// 처음부터 불러 두는 것(마을 지도의 흥부네 집)과 집에 들어올 때 불러오는 것
+export const HOME_BOOT = [1, 2, 3, 4, 5, 6].map(i => `home/house${i}`);
+const YARD_IMG = ['yard', 'field', 'fence1', 'fence2', 'fence3', 'fence4', 'stake', 'coop', 'pen', 'barn', 'coop_f1', 'coop_f2', 'pen_f1', 'pen_f2', 'barn_f1', 'barn_f2', 'garden', 'doghouse',
+  ...H.CROP_IDS.map(c => 'crop_' + c), 'act_water', 'act_sow', 'act_harvest', 'act_feed', 'act_walk', 'wife', 'kids',
+  ...['chick', 'goat', 'pig', 'cow', 'dog'].flatMap(a => [a + '_walk', a + '_eat']),
+  ...['water', 'egg', 'milk', 'grain', 'grass', 'seed', 'deed', 'tools', 'basket', 'bone', 'piglet', 'calf', 'hut', 'wall'].map(n => 'hi_' + n)].map(n => 'home/' + n);
+
+// 사건 장면(시퀀스 6컷, 배경째): 컷 순서는 초당 5컷
+const BUILD = [0, 0, 0, 0, 0, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 4, 4, 5, 5, 4, 4, 5, 5];
+const TALE = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 4, 4, 5, 5, 5, 5, 5];
+const LANDS = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5];
+const PLOT = [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 4, 4, 5, 5, 5, 5];
+export const HOME_FILM = {};
+for (const i of [2, 3, 4, 5, 6]) HOME_FILM[`home/f_house${i}`] = { list: BUILD, fy: 0.7 };
+for (const i of [2, 3, 4]) HOME_FILM[`home/f_fence${i}`] = { list: BUILD, fy: 0.5 };
+HOME_FILM['home/f_garden'] = { list: LANDS, fy: 0.6 };
+for (const k of ['coop', 'pen', 'barn']) HOME_FILM['home/f_' + k] = { list: PLOT, fy: 0.6 };
+for (const k of ['yard2', 'yard3']) HOME_FILM['home/f_' + k] = { list: LANDS, fy: 0.75 };   // 집터 넓히기: 긴 장면을 못 받았을 때
+for (const k of ['chick', 'goat', 'pig', 'cow', 'dog', 'market', 'piglet', 'calf']) HOME_FILM['home/f_' + k] = { list: TALE, fy: 0.6 };
+for (const f of Object.values(HOME_FILM)) Object.assign(f, { cols: 3, rows: 2, fps: 5, from: f.list.length - 4 });
+// 긴 장면 (제작지침 19-46, 2026-12-17 아강님: 「1초에 6장」이지 한 장면이 6장이 아니다): 고비 여섯 × 1초(6컷) = 36컷, 끝은 마지막 동작을 한 번 더. 되풀이해서 시간을 채우지 않는다
+export const LONG = ['house2', 'house3', 'house4', 'house5', 'house6', 'fence2', 'fence3', 'fence4', 'garden', 'coop', 'pen', 'barn', 'market', 'chick', 'goat', 'pig', 'cow', 'dog', 'piglet', 'calf', 'yard2', 'yard3'];
+// 장면마다 1초 간격으로 볼 곳(폰은 위아래가 잘린다). 스무 장면 모두 한 카메라 · 게임 캐릭터(4K 한 장 36컷, 19-46)라 볼 곳을 부드럽게 옮긴다(pan)
+const HFY = [0.85, 0.7, 0.55, 0.45, 0.8, 0.85];
+const FYS = { house2: HFY, house3: HFY, house4: HFY, house5: HFY, house6: HFY, fence2: [.25, .7, .9, .6, .5, .8], fence3: [.65, .65, .6, .5, .5, .55], fence4: [.6, .5, .6, .2, .4, .5], garden: [.5, .65, .55, .5, .65, .4], coop: [.5, .65, .6, .5, .8, .4], pen: [1, 1, .9, .5, .8, .9], barn: [.6, .7, .6, .5, .5, .4], market: [.6, .6, .6, .6, .45, .5],
+  chick: [.3, .4, .9, .45, .3, .3], goat: [.7, .8, 1, .9, .8, .6], pig: [.5, .6, .6, .7, .65, .65], cow: [.75, .75, .75, .75, .75, .55], dog: [.2, .5, .5, .95, 1, .8], piglet: [.75, .75, .75, .75, .95, 1], calf: [.85, .85, .85, .95, .9, .65], yard2: [.8, .8, .8, .8, .85, .85], yard3: [.8, .8, .8, .8, .85, .85] };
+for (const n of LONG) HOME_FILM['home/b/' + n] = { parts: 6, cols: 3, rows: 2, fps: 6, pan: true, fys: FYS[n], list: [...Array(36).keys(), 34, 33, 34, 35, 34, 35], from: 38 };
+const longOf = key => LONG.includes(key.slice(2)) ? 'home/b/' + key.slice(2) : null, partsOf = k => [1, 2, 3, 4, 5, 6].map(i => `${k}_${i}`);
+
+// 마당 자리
+const HOUSE = { x: 1260, y: 470, w: [0, 700, 640, 800, 850, 840, 1000] };
+const RING = { x: 320, y: 205, w: 1880, h: 857, cut: 315 };
+const SPOT = { barn: { x: 612, y: 552, w: 390 }, pen: { x: 650, y: 800, w: 400 }, coop: { x: 1885, y: 552, w: 360 }, garden: { x: 1870, y: 806, w: 440 } };
+const ROAM = { cow: [870, 1030, 560, 640, 210], goat: [900, 1060, 690, 740, 130], pig: [860, 1010, 800, 860, 160], chick: [1490, 1690, 560, 720, 92] };
+const DOG = { hx: 1610, hy: 835, x: 1490, y: 850 };
+// 뒷마당(집터를 넓히면): 둘째 · 셋째 우리 자리. [우리, 몇째 채, x, y, 폭] — 지침 22-11
+const BACK = [['barn', 2, 612, 552, 390], ['coop', 2, 1885, 552, 360], ['pen', 2, 650, 800, 400], ['coop', 3, 1870, 806, 380]];   // 마당의 우리 자리와 같게
+const FILLPIC = (at, f) => f ? `${at}_f${f}` : at;
+// 텃밭 이랑 넷: 그림 속 자리
+const ROW = [{ y: 424, x0: 560, x1: 1990, k: 0.62 }, { y: 552, x0: 420, x1: 2110, k: 0.74 }, { y: 726, x0: 340, x1: 2180, k: 0.9 }, { y: 968, x0: 320, x1: 2200, k: 1.06 }];
+
+const HANJA = n => { const g = Math.floor(n / 10000), r = n % 10000, s = Math.floor(r / 1000), c = r % 1000; return [g ? `금화 ${g}냥` : '', s ? `은화 ${s}냥${c === 500 ? ' 반' : ''}` : '', c && !(s && c === 500) ? `엽전 ${c}냥` : ''].filter(Boolean).join(' '); };
+const yang = n => `${Math.round(n).toLocaleString()}냥`;
+
+export function makeHome(G) {
+  const { ctx, IMG, FS, UI, spr, txt, jtxt, jw, brush, rrect, sym, parts, partW, picBtn, lockAt, roundSym, say2, button, hudGroup, pillBox, coachLine, watch, sfx, vib, popup, goScene, seqKey, MT, film, loadImg, dialogBox, closeBtn, linesOf } = G;
+  const VW = () => G.VW(), M = () => G.M(), tap = (x, y, w, h, onTap, silent) => G.tap({ x, y, w, h, onTap, silent });
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  let view = 'yard', backPop = null, panel = null, ask = null, fm = null, seedAt = -1, seedAll = true, loaded = false, loading = null, T = 0;
+  let pop = {}, fx = [], crowd = null, talk = null;
+  const H1 = { x: 1180, y: 640, tx: 1180, ty: 640, face: 1, job: null, t: 0, q: [] };   // 흥부
+
+  // ---------- 좌표 ----------
+  const S = () => Math.max(VW() / W0, VH / H0), OX = () => (VW() - W0 * S()) / 2, OY = () => (VH - H0 * S()) / 2;
+  const X = x => OX() + x * S(), Y = y => OY() + y * S(), unX = vx => (vx - OX()) / S();
+  const pic = n => IMG['home/' + n];
+  function put(n, x, y, w, { alpha = 1, sy = 1, dark = 0 } = {}) {   // 아래 가운데가 (x, y), 너비 w — 마당 좌표
+    const im = pic(n); if (!im) return; const s = S(), dw = w * s, dh = im.height * w / im.width * s * sy;
+    ctx.save(); ctx.globalAlpha *= alpha; if (dark) ctx.filter = `brightness(${1 - dark})`; ctx.drawImage(im, X(x) - dw / 2, Y(y) - dh, dw, dh); ctx.restore();
+  }
+  function cell(n, i, x, y, h, face = 1, { cols = 3, rows = 2, alpha = 1, rot = 0, filter } = {}) {   // 시트의 한 컷: 발 밑 가운데, 높이 h(마당 좌표)
+    const im = pic(n); if (!im) return; const cw = im.width / cols, ch = im.height / rows, s = h / ch * S();
+    ctx.save(); ctx.globalAlpha *= alpha; if (filter) ctx.filter = filter; ctx.translate(X(x), Y(y)); if (rot) ctx.rotate(rot); ctx.scale(face, 1);
+    ctx.drawImage(im, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch, -cw * s / 2, -ch * s, cw * s, ch * s); ctx.restore();
+  }
+  const shade = (x, y, w, a = 0.2) => { ctx.save(); ctx.fillStyle = `rgba(60,36,14,${a})`; ctx.beginPath(); ctx.ellipse(X(x), Y(y), w * S(), w * 0.2 * S(), 0, 0, 7); ctx.fill(); ctx.restore(); };
+  function icon(n, cx, cy, size) { const im = IMG[n] || pic(n); if (!im) return; const s = size / Math.max(im.width, im.height); ctx.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s); }
+
+  // ---------- 들어오기 ----------
+  function load() { if (!loading) loading = Promise.all(YARD_IMG.map(n => IMG[n] ? 0 : loadImg(n))).then(() => { loaded = true; }); return loading; }
+  // 곧 살 수 있는 것의 긴 장면을 미리 받아 둔다: 사는 순간 기다리지 않게 (제작지침 19-66)
+  function ahead() { if (!G.keepAhead) return; const h = H.home(M()), L = ['house' + ((M().house || 1) + 1), 'fence' + (h.fence + 1), ...['garden', 'coop', 'pen', 'barn'].filter(k => !h.land || !h.land[k]), ...['chick', 'goat', 'pig', 'cow'].filter(k => !h.seen[k]), 'dog', ...(H.yardNext(M()) ? ['yard' + H.yardNext(M()).lv] : [])].filter(n => LONG.includes(n)); setTimeout(() => G.keepAhead(L.slice(0, 5).flatMap(n => partsOf('home/b/' + n))), 1500); }
+  function enter() { H.home(M()); view = 'yard'; panel = ask = fm = talk = null; seedAt = -1; pop = {}; fx = []; crowd = null; H1.q = []; H1.job = null; H1.x = H1.tx = 1180; H1.y = H1.ty = 640; load(); ahead(); goScene('home'); sfx('birds', { vol: 0.5 }); }
+  const say = (s, t = 2.2) => { talk = { s, t }; };
+  const dust = (x, y, n = 12, w = 160) => { for (let i = 0; i < n; i++) fx.push({ k: 'dust', x: x + R(-w, w), y: y + R(-40, 10), vx: R(-60, 60), vy: R(-90, -20), t: 0, life: R(0.5, 1.1), r: R(18, 46) }); };
+  const spark = (x, y, n = 14, w = 200) => { for (let i = 0; i < n; i++) fx.push({ k: 'star', x: x + R(-w, w), y: y + R(-220, 0), vx: 0, vy: R(-40, -10), t: -R(0, 0.5), life: R(0.5, 1), r: R(10, 22) }); };
+  const coins = (x, y, n) => { fx.push({ k: 'txt', s: `+${yang(n)}`, x, y: y - 40, vx: 0, vy: -55, t: 0, life: 1.6 }); for (let i = 0; i < 8; i++) fx.push({ k: 'coin', x, y: y - 30, vx: R(-140, 140), vy: R(-420, -240), t: -i * 0.03, life: 0.9, r: 34 }); sfx('coin'); };
+  const poor = p => { say(pick(['에고, 돈이 모자라오…', '주머니에 먼지만 나오!', '형님 일을 좀 더 해야겠소…'])); popup(`${yang(p - M().coins)} 모자라요`, VW() / 2, 210, { world: false, size: 40, color: '#ffb3a1', vy: -20, life: 1.6 }); sfx('boing', { vol: 0.5 }); };
+
+  // ---------- 사건 장면 ----------
+  const SOUND = { build: [[0, 'janggu'], [1.1, 'wood'], [1.5, 'saw2'], [2.0, 'wood'], [2.6, 'wood'], [3.0, 'wood'], [3.5, 'fanfare'], [4.3, 'jihwaja', 1]],
+    build6: [[0, 'janggu'], [0.8, 'leaves'], [0.95, 'thud'], [1.5, 'wood'], [1.85, 'wood'], [2.35, 'boing'], [2.7, 'pop2'], [3.1, 'leaves'], [3.45, 'thud'], [3.8, 'fanfare'], [4.35, 'jihwaja', 1], [4.9, 'janggu'], [5.5, 'eolssu', 1]],
+    fence26: [[0, 'janggu'], [1.0, 'wood'], [1.5, 'boing'], [1.7, 'thud'], [2.8, 'leaves'], [3.15, 'leaves'], [3.7, 'fanfare'], [4.35, 'jihwaja', 1], [5.2, 'thud'], [5.65, 'boing']],
+    fence36: [[0, 'janggu'], [0.2, 'wood'], [1.5, 'thud'], [1.65, 'leaves'], [2.6, 'wood'], [2.9, 'wood'], [3.2, 'wood'], [3.6, 'wood'], [4.0, 'wood'], [4.4, 'fanfare'], [4.8, 'jihwaja', 1]],
+    fence46: [[0, 'janggu'], [0.7, 'wood'], [1.2, 'wood'], [1.65, 'wood'], [2.8, 'thud'], [3.0, 'leaves'], [3.5, 'fanfare'], [4.35, 'jihwaja', 1], [4.9, 'janggu']],
+    land: [[0.1, 'stamp'], [0.9, 'boing'], [1.7, 'thud'], [2.4, 'shovel'], [2.9, 'shovel'], [3.3, 'shovel'], [4.1, 'fanfare']], tale: [[0.1, 'janggu'], [1.0, 'whistle'], [1.9, 'thud'], [3.0, 'pop2'], [4.5, 'fanfare']],
+    cow: [[0.1, 'cow'], [1.0, 'janggu'], [2.8, 'boing'], [3.9, 'cow'], [4.5, 'fanfare']], market: [[0.1, 'janggu'], [1.9, 'pop2'], [2.9, 'coin'], [3.8, 'coinBig'], [4.6, 'eolssu', 1]],
+    // 긴 장면(7.2초)은 장면마다 동작에 맞춰(2026-12-17 새 그림의 컷 번호 ÷ 6)
+    garden6: [[0, 'janggu'], [1.45, 'boing'], [1.65, 'whistle'], [1.85, 'thud'], [2.65, 'shovel'], [3.35, 'shovel'], [3.85, 'shovel'], [4.2, 'shovel'], [4.5, 'fanfare'], [5.45, 'jihwaja', 1]],
+    coop6: [[0, 'janggu'], [1.45, 'boing'], [1.65, 'whistle'], [2.15, 'wood'], [2.5, 'wood'], [2.85, 'wood'], [3.2, 'leaves'], [3.6, 'leaves'], [4.05, 'thud'], [4.6, 'fanfare'], [5.3, 'jihwaja', 1]],
+    pen6: [[0, 'janggu'], [1.4, 'boing'], [1.65, 'whistle'], [2.15, 'wood'], [2.5, 'wood'], [2.85, 'thud'], [3.15, 'leaves'], [3.5, 'leaves'], [4.05, 'thud'], [4.6, 'fanfare'], [5.35, 'jihwaja', 1]],
+    barn6: [[0, 'janggu'], [1.3, 'boing'], [1.65, 'whistle'], [1.85, 'thud'], [2.2, 'wood'], [2.65, 'thud'], [3.35, 'leaves'], [3.65, 'leaves'], [4.05, 'thud'], [4.6, 'fanfare'], [5.3, 'jihwaja', 1]],
+    market6: [[0.1, 'janggu'], [1.65, 'pop2'], [2.1, 'coin'], [3.0, 'pop2'], [3.4, 'coin'], [4.3, 'coinBig'], [4.8, 'coin'], [5.3, 'eolssu', 1]],
+    chick6: [[0.1, 'janggu'], [0.7, 'leaves'], [1.2, 'leaves'], [1.65, 'pop2'], [2.2, 'whistle'], [2.5, 'thud'], [3.8, 'pop2'], [4.7, 'pop2'], [5.3, 'fanfare']],
+    goat6: [[0.1, 'janggu'], [1.3, 'whistle'], [1.65, 'thud'], [3.1, 'leaves'], [3.5, 'leaves'], [4.35, 'pop2'], [4.7, 'pop2'], [5.5, 'fanfare']],
+    pig6: [[0.1, 'janggu'], [0.6, 'janggu'], [1.3, 'splash'], [2.3, 'splash'], [2.65, 'splash'], [3.1, 'janggu'], [3.8, 'wood'], [4.3, 'pop2'], [5.2, 'fanfare']],
+    cow6: [[0.1, 'cow'], [1.0, 'janggu'], [2.35, 'pop2'], [3.1, 'cow'], [4.05, 'boing'], [5.1, 'fanfare'], [5.4, 'eolssu', 1]],
+    dog6: [[0.2, 'pop2'], [1.5, 'pop2'], [2.1, 'janggu'], [2.65, 'whistle'], [2.85, 'thud'], [3.3, 'pop2'], [4.2, 'pop2'], [5.3, 'fanfare']],
+    piglet6: [[0.5, 'leaves'], [1.4, 'pop2'], [1.9, 'pop2'], [2.3, 'pop2'], [2.7, 'pop2'], [3.85, 'leaves'], [4.5, 'thud'], [4.8, 'boing'], [5.2, 'fanfare'], [5.5, 'eolssu', 1]],
+    calf6: [[0.3, 'cow'], [1.5, 'pop2'], [3.2, 'pop2'], [4.0, 'leaves'], [4.6, 'cow'], [5.15, 'fanfare'], [5.4, 'eolssu', 1]] };
+  function play(key, cap, snd, done) {   // 그림을 불러온 뒤 튼다
+    const short = 'home/' + key, long = longOf(key), my = fm = { key: short, cap, snd: SOUND[snd], t: -1, i: 0, done, dur: HOME_FILM[short].list.length / 5 + 0.7 };
+    const ready = k => Promise.all((HOME_FILM[k].parts ? partsOf(k) : [k]).map(n => IMG[n] ? 0 : loadImg(n))).then(() => (HOME_FILM[k].parts ? partsOf(k) : [k]).every(n => IMG[n]) && (HOME_FILM[k].parts ? Promise.all(partsOf(k).map(n => IMG[n].decode ? IMG[n].decode().catch(() => 0) : 0)).then(() => true) : true));
+    const wait = long ? Promise.race([ready(long), new Promise(r => setTimeout(r, 12000, false))]) : Promise.resolve(false);   // 인터넷이 없거나 느리면 짧은 장면으로
+    wait.then(ok => { if (ok) { if (fm === my) Object.assign(my, { key: long, snd: SOUND[key.slice(2) + '6'] || SOUND[snd + '6'] || SOUND[snd], dur: 7.2, mid: 3.7, t: 0 }); } else return ready(short).then(() => { if (fm === my) my.t = 0; }); });
+  }
+  function endFilm() { const f = fm; fm = null; if (f && HOME_FILM[f.key].parts) for (const n of partsOf(f.key)) delete IMG[n];   // 큰 그림은 다 본 뒤 치운다(폰 기억 공간)
+    if (f && f.done) f.done(); }
+  function drawFilm(dt) {
+    if (fm.t < 0) { ctx.fillStyle = '#2a1c12'; ctx.fillRect(0, 0, VW(), VH); jtxt('장면을 펴는 중…', VW() / 2, VH / 2, { size: FS.body, color: '#FFF3C4', align: 'center' }); return; }
+    if (!HOME_FILM[fm.key].parts && !IMG[fm.key]) { endFilm(); return; }
+    fm.t += dt; while (fm.i < fm.snd.length && fm.t >= fm.snd[fm.i][0]) { const [, k, v] = fm.snd[fm.i++]; sfx(k, { voice: !!v, vol: 0.8 }); }
+    film(fm.key, fm.t, { zoom: 1 + 0.05 * Math.min(1, fm.t / fm.dur) });
+    const cap = Array.isArray(fm.cap) ? fm.cap[fm.t < (fm.mid || fm.dur * 0.55) ? 0 : 1] : fm.cap, w = Math.min(VW() - 60, jw(cap, FS.head) + 80);
+    const cy = HOME_FILM[fm.key].parts ? 18 : VH - 118;   // 긴 장면은 사람이 아래에서 움직이니 자막을 위에
+    rrect(VW() / 2 - w / 2, cy, w, 74, 28, 'rgba(30,18,8,.82)', '#E9C27A', 3); jtxt(cap, VW() / 2, cy + 38, { size: FS.head, color: '#FFF3C4', align: 'center' });
+    if (fm.t > 1) { { const t = '▶▶', sw = jw(t, FS.label) + 36; rrect(VW() - sw - 20, 18, sw, 44, 22, 'rgba(30,18,8,.6)', null); jtxt(t, VW() - sw / 2 - 20, 41, { size: FS.label, color: '#FFFFFF', align: 'center' }); } tap(0, 0, VW(), VH, endFilm, true); }
+    if (fm.t > fm.dur) endFilm();
+  }
+
+  // ---------- 사기 ----------
+  function result(r, price) { if (r === 'poor') { poor(price); return false; } if (r === 'deed') { popup('아직 집문서가 없어요', VW() / 2, 210, { world: false, size: 40, color: '#ffb3a1', life: 1.6 }); return false; } if (r === 'land') { say('살 곳부터 지어야 하오!'); return false; } if (r === 'house') { say('집부터 넓혀야 하오!'); return false; } if (r === 'barn') { say('우리가 꽉 찼소! 뒷마당에 한 채 더 짓세'); return false; } if (r === 'yard') { say('우리가 꽉 찼소! 집터부터 넓혀야겠소'); return false; } return r === 'ok'; }
+  function buyHouse() { const lv = (M().house || 1) + 1, d = H.deedOf(lv), old = M().house || 1; if (!d || !result(H.buyHouse(M()), d.price)) return; panel = ask = null; view = 'yard'; sfx('coinBig');
+    play('f_house' + lv, ['동네 사람들이 품앗이로 집을 지어요', `${H.HOUSE_N[lv]}가 생겼어요!`], 'build', () => { pop.house = { t: 0, old }; dust(HOUSE.x, HOUSE.y, 26, 420); spark(HOUSE.x, HOUSE.y, 22, 420); sfx('thud'); sfx('jihwaja', { voice: true, delay: 0.3 }); say(lv >= 5 ? '기와집이라니! 꿈이면 깨우지 마시오!' : '새 집이다! 비가 와도 끄떡없소!', 3.2); }); }
+  function buyFence() { const h = H.home(M()), lv = h.fence + 1, p = H.fencePrice(lv), old = h.fence; if (p == null || !result(H.buyFence(M()), p)) return; panel = ask = null; view = 'yard'; sfx('coinBig');
+    play('f_fence' + lv, ['영차, 영차! 담장을 새로 쳐요', `${H.FENCE_N[lv]} 완성! 도둑이 들기 어려워졌어요`], 'build', () => { pop.fence = { t: 0, old }; sfx('thud'); say('이제 도둑도 못 넘어오겠소!', 2.6); }); }
+  function buyLand(k) { if (!result(H.buyLand(M(), k), E.land[k])) return; panel = ask = null; view = 'yard'; sfx('coinBig'); const q = SPOT[k];
+    play('f_' + k, ['말뚝을 뽑고 새 터를 닦아요', { garden: '텃밭이 생겼어요! 씨앗을 심어 보세요', coop: '닭장이 생겼어요! 닭을 사 보세요', pen: '우리가 생겼어요! 염소와 돼지를 길러요', barn: '외양간이 생겼어요! 소를 들일 수 있어요' }[k]], 'land',
+      () => { pop[k] = { t: 0 }; dust(q.x, q.y - 60, 18, 200); spark(q.x, q.y, 12, 160); sfx('pop'); say({ garden: '무엇부터 심어 볼까?', coop: '꼬꼬댁, 어서 오너라!', pen: '염소냐 돼지냐, 그것이 고민이로다!', barn: '소만 있으면 나도 부자요!' }[k], 2.6); }); }
+  function buyYard() { const n = H.yardNext(M()); if (!n || !result(H.buyYard(M()), n.price)) return; panel = ask = null; view = 'yard'; sfx('coinBig');
+    play('f_yard' + n.lv, ['일꾼들이 담을 밀어 집터를 넓혀요', `${H.YARD_N[n.lv]}가 생겼어요! 우리를 더 지을 수 있어요`], 'land', () => { spark(2100, 600, 16, 220); sfx('pop'); say('땅이 넓으니 마음도 넓어지오!', 2.8); }); }
+  function buyMore(at) { if (!result(H.buyMore(M(), at), H.morePrice(at))) return; panel = ask = null; view = 'back'; sfx('coinBig'); const b = BACK.find(q => q[0] === at && q[1] === H.barns(M(), at));
+    play('f_' + at, ['말뚝을 뽑고 우리를 한 채 더 지어요', `${H.LAND[at]}이 ${H.barns(M(), at)}채가 됐어요!`], 'land', () => { if (b) { backPop = { at, n: b[1], t: 0 }; dust(b[2], b[3] - 60, 18, 200); spark(b[2], b[3], 12, 160); } sfx('pop'); say('식구가 늘어도 걱정 없소!', 2.6); }); }
+  const FIRST = { chick: '첫 닭이 왔어요! 달걀을 낳아 줄 거예요', goat: '염소가 왔어요! 날마다 젖을 짜요', pig: '돼지가 왔어요! 일주일마다 새끼를 낳아요', cow: '소가 왔어요! 흥부네 큰 일꾼이에요' };
+  function buyAnimal(k) { const p = H.stockOf(k).price; if (!result(H.buyAnimal(M(), k), p)) return; ask = null; crowd = null; sfx('coinBig'); const h = H.home(M()), first = !h.seen[k]; h.seen[k] = 1; MT.save(M());
+    const after = () => { panel = null; view = 'yard'; const r = ROAM[k]; dust((r[0] + r[1]) / 2, r[3], 12, 100); spark((r[0] + r[1]) / 2, r[3], 8, 100); sfx(k === 'cow' ? 'cow' : 'pop2'); say(`${H.AN[k].n}${k === 'pig' || k === 'cow' ? '야' : k === 'goat' ? '야' : '아'}, ${H.AN[k].feed} 먹자!`); };
+    if (first) play('f_' + k, FIRST[k], k === 'cow' ? 'cow' : 'tale', after); else after(); }
+  function buyDog() { if (!result(H.buyDog(M()), H.dogPrice)) return; ask = panel = null; view = 'yard'; sfx('coinBig'); play('f_dog', '강아지가 왔어요! 밥을 주면 도둑을 쫓아요', 'tale', () => { dust(DOG.x, DOG.y, 10, 80); say('누렁아, 집 잘 지켜라!'); }); }
+
+  // ---------- 흥부가 할 일 ----------
+  const go = (x, y, act, dur, at, fn, face = 1) => H1.q.push({ x, y, act, dur, at, fn, face });
+  const FEEDTALK = { chick: '구구구, 모이 먹어라!', goat: '염소야, 풀 대령이오!', pig: '꿀꿀아, 많이 먹고 새끼 많이 낳아라!', cow: '소야, 네 덕에 먹고산다!' };
+  function feed(k) { const r = ROAM[k]; if (!H.needFeed(M(), k) || H1.q.some(q => q.tag === k)) return; const x = k === 'chick' ? r[0] - 130 : r[1] + 120, face = k === 'chick' ? 1 : -1;
+    go(x, (r[2] + r[3]) / 2 + 20, 'act_feed', 1.3, 0.55, () => { const f = H.feed(M(), k); if (!f) return; sfx('leaves'); say(FEEDTALK[k]); if (crowd) for (const a of crowd[k]) a.eat = 3.5;
+      if (k === 'chick' || k === 'goat') fx.push({ k: 'later', t: -1.6, life: 0.01, fn: () => { sfx('pop2'); spark(SPOT[H.AN[k].at].x, SPOT[H.AN[k].at].y - 60, 8, 90); } });
+      if (f.baby) { const key = k === 'pig' ? 'f_piglet' : 'f_calf'; fx.push({ k: 'later', t: -1.2, life: 0.01, fn: () => play(key, k === 'pig' ? '새끼 돼지가 태어났어요!' : '송아지가 태어났어요!', k === 'cow' ? 'cow' : 'tale', () => spark(SPOT[H.AN[k].at].x, SPOT[H.AN[k].at].y, 14, 160)) }); } }, face); H1.q[H1.q.length - 1].tag = k; }
+  function collect(k) { const q = SPOT[H.AN[k].at], n = H.collect(M(), k); if (!n) return; spark(q.x, q.y - 80, 8, 90); coins(q.x, q.y - 160, n); say({ chick: '따끈따끈한 달걀이오!', goat: '고소한 염소젖이오!', pig: '새끼 돼지, 좋은 집으로 가거라!', cow: '송아지 팔아 은화가 생겼소!' }[k]); }
+  function cowWork() { const c = H.cowWork(M()); if (!c.ok) { if (c.why === 'wait') popup(`${Math.floor(c.wait / 3600000)}시간 ${Math.ceil(c.wait % 3600000 / 60000)}분 뒤에 또 일해요`, VW() / 2, 210, { world: false, size: 36, color: '#fff3c4', life: 1.6 }); else if (c.why === 'day') say('오늘 소는 그만 쉬게 하오'); return; } const n = H.cowTap(M()); sfx('cow'); coins(ROAM.cow[1], ROAM.cow[2], n); say('이랴, 이랴! 밭 한 뙈기 갈았소!'); }
+  function feedDog() { if (!H.feedDog(M())) return; sfx('pop2'); spark(DOG.x, DOG.y, 8, 80); say('멍멍아, 오늘 밤도 부탁한다!'); pop.dog = { t: 0 }; }
+  function todoTap(q) { if (q.k === 'collect') collect(q.a); else if (q.k === 'garden') openField(); else if (q.k === 'feed') feed(q.a); else if (q.k === 'dog') feedDog(); else if (q.k === 'cow') cowWork(); }
+  function openField() { view = 'field'; panel = ask = null; seedAt = -1; H1.q = []; H1.job = null; fx = []; talk = null; H1.x = H1.tx = unX(262); H1.y = H1.ty = ROW[1].y + 34; H1.face = 1; sfx('leaves', { vol: 0.5 }); }
+
+  // ---------- 움직이기 ----------
+  function stepMan(dt, fast = 900) {
+    if (talk) { talk.t -= dt; if (talk.t <= 0) talk = null; }
+    if (!H1.job && H1.q.length) { H1.job = H1.q.shift(); H1.t = 0; H1.done = false; H1.tx = H1.job.x; H1.ty = H1.job.y; }
+    const dx = H1.tx - H1.x, dy = H1.ty - H1.y, d = Math.hypot(dx, dy); H1.moving = d > 6;
+    if (H1.moving) { const v = Math.min(d, fast * dt); H1.x += dx / d * v; H1.y += dy / d * v; if (Math.abs(dx) > 4) H1.face = dx > 0 ? 1 : -1; return; }
+    const j = H1.job; if (!j) return; H1.face = j.face; H1.t += dt;
+    if (!H1.done && H1.t >= j.dur * j.at) { H1.done = true; j.fn && j.fn(); }
+    if (H1.t >= j.dur) H1.job = null;
+  }
+  const MANH = { act_water: 1, act_sow: 0.94, act_harvest: 1.18, act_feed: 0.94 };
+  function drawMan(h) {
+    shade(H1.x, H1.y, h * 0.26);
+    if (H1.moving) cell('act_walk', Math.floor(T * 14) % 6, H1.x, H1.y, h, H1.face);
+    else if (H1.job && H1.job.act) { const j = H1.job; cell(j.act, Math.min(5, Math.floor(H1.t / j.dur * 6)), H1.x, H1.y, h * MANH[j.act], H1.face); }
+    else { const key = seqKey('h_yawn', T * 0.6), im = IMG[key]; if (im) spr(key, X(H1.x), Y(H1.y), h * S() / im.height, 1); }
+    if (talk) { const w = jw(talk.s, FS.label) + 44, x = clamp(X(H1.x) - w / 2, 16, VW() - w - 16), y = Math.max(84, Y(H1.y - h) - 70); rrect(x, y, w, 50, 22, '#FFFFFF', UI.ink, 2.5); ctx.beginPath(); ctx.moveTo(X(H1.x) - 9, y + 48); ctx.lineTo(X(H1.x), y + 64); ctx.lineTo(X(H1.x) + 11, y + 48); ctx.fillStyle = '#FFFFFF'; ctx.fill(); jtxt(talk.s, x + w / 2, y + 26, { size: FS.label, align: 'center' }); }
+  }
+  function drawFx(dt) {
+    for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.life) { fx.splice(i, 1); if (p.fn) p.fn(); continue; } if (p.k === 'later') continue;
+      const k = p.t / p.life; p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+      if (p.k === 'dust') { ctx.fillStyle = `rgba(214,184,140,${0.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * (0.6 + k) * S(), 0, 7); ctx.fill(); }
+      else if (p.k === 'star') { const r = p.r * Math.sin(Math.PI * k) * S(); ctx.save(); ctx.translate(X(p.x), Y(p.y)); ctx.rotate(k * 2); ctx.fillStyle = '#FFE27A'; ctx.beginPath(); for (let a = 0; a < 8; a++) { const q = a % 2 ? r * 0.35 : r * 1.3; ctx.lineTo(Math.cos(a * Math.PI / 4) * q, Math.sin(a * Math.PI / 4) * q); } ctx.fill(); ctx.restore(); }
+      else if (p.k === 'coin') { p.vy += 1100 * dt; const im = IMG.i_coin; if (im) { const s = p.r * S() / im.width; ctx.drawImage(im, X(p.x) - im.width * s / 2, Y(p.y) - im.height * s / 2, im.width * s, im.height * s); } }
+      else if (p.k === 'txt') { ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 3); txt(p.s, clamp(X(p.x), 120, VW() - 120), Math.max(110, Y(p.y)), { size: FS.big, color: '#FFE27A', sw: 7 }); ctx.restore(); }
+      else if (p.k === 'drop') { p.vy += 900 * dt; ctx.fillStyle = `rgba(150,205,255,${0.95 - k * 0.5})`; ctx.beginPath(); ctx.ellipse(X(p.x), Y(p.y), 5 * S() + 1, 9 * S() + 1, 0, 0, 7); ctx.fill(); }
+      else if (p.k === 'veg') { p.vy += 1000 * dt; cell('crop_' + p.c, 3, p.x, p.y + 60, p.h, 1, { cols: 4, rows: 1, rot: k * 3, alpha: 1 - k * 0.4 }); }
+    }
+  }
+  function bubble(vx, vy, n, label, onTap, hot) {   // 물건 위 동그라미: 누르면 바로 한다
+    const y = vy + Math.sin(T * 3 + vx) * 4, r = 33; ctx.save(); rrect(vx - r, y - r + 4, r * 2, r * 2, r, 'rgba(42,28,18,.4)', null); rrect(vx - r, y - r, r * 2, r * 2, r, hot ? '#FFF3C4' : UI.paper, hot ? UI.red : UI.ink, hot ? 4 : 3); icon('hi_' + n, vx, y, 46); ctx.restore();
+    if (label) { const w = jw(label, FS.label) + 18; rrect(vx - w / 2, y + r - 4, w, 30, 15, UI.ink, null); jtxt(label, vx, y + r + 12, { size: FS.label, color: '#FFFFFF', align: 'center' }); }
+    tap(vx - r - 8, vy - r - 8, r * 2 + 16, r * 2 + (label ? 34 : 16), onTap);
+  }
+
+  // ---------- 마당 ----------
+  function drawFence(lv, part, reveal = 1) {
+    const im = pic('fence' + lv); if (!im) return; const s = S(), top = part === 'back', sy = top ? 0 : RING.cut, sh = top ? RING.cut : im.height - RING.cut;
+    ctx.save(); if (reveal < 1) { const half = reveal * 1000; ctx.beginPath(); ctx.rect(X(HOUSE.x - half), 0, half * 2 * s, VH); ctx.clip(); }
+    ctx.drawImage(im, 0, sy, im.width, sh, X(RING.x), Y(RING.y + sy * RING.h / im.height), RING.w * s, sh * RING.h / im.height * s); ctx.restore();
+  }
+  function fences(part, dt) { const h = H.home(M()), p = pop.fence; if (p && p.t < 1.6) { if (part === 'back') { p.t += dt; const e = Math.min(1, p.t / 1.4) * 1000; if (Math.random() < 0.6) for (const q of [-1, 1]) if (e < 900) dust(HOUSE.x + q * e, 900 - Math.max(0, e - 500) * 0.6, 1, 20); }
+      const k = Math.min(1, p.t / 1.4); ctx.save(); const s = S(), half = k * 1000; ctx.beginPath(); ctx.rect(0, 0, X(HOUSE.x - half), VH); ctx.rect(X(HOUSE.x + half), 0, VW(), VH); ctx.clip(); drawFence(p.old, part); ctx.restore(); drawFence(h.fence, part, k); } else drawFence(h.fence, part); }
+  function drawHouse(dt) { const lv = M().house || 1, p = pop.house; if (p && p.t < 1) { p.t += dt; const k = Math.min(1, p.t / 0.7), b = 1 + Math.sin(k * Math.PI) * 0.12; if (p.t < 0.18) put('house' + p.old, HOUSE.x, HOUSE.y, HOUSE.w[p.old], { alpha: 1 - p.t / 0.18 }); put('house' + lv, HOUSE.x, HOUSE.y, HOUSE.w[lv] * (0.85 + 0.15 * k), { sy: b, alpha: Math.min(1, p.t / 0.15) }); } else put('house' + lv, HOUSE.x, HOUSE.y, HOUSE.w[lv]); }
+  function drawPlot(k, dt) { const h = H.home(M()), q = SPOT[k], p = pop[k];
+    if (!h.land[k]) { put('stake', q.x, q.y, q.w); return; }
+    if (p && p.t < 0.9) { p.t += dt; const u = Math.min(1, p.t / 0.6); if (u < 0.5) put('stake', q.x, q.y + u * 60, q.w, { alpha: 1 - u * 2 }); put(k, q.x, q.y, q.w, { alpha: Math.min(1, u * 2), sy: 0.6 + 0.4 * u + Math.sin(u * Math.PI) * 0.12 }); } else put(k === 'garden' ? k : FILLPIC(k, H.fill(M(), k)[0]), q.x, q.y, q.w);
+    if (k === 'garden') h.beds.forEach((b, i) => { if (!b) return; const s = q.w / 500, L = (a, c, u) => a + (c - a) * u, v = (i + 0.35) / 4, ax = L(75, 235, v), ay = L(200, 292, v), bx = L(262, 425, v), by = L(100, 170, v), st = H.bedStage(b);
+      for (let j = 0; j < 4; j++) { const u = 0.08 + j * 0.25, px = q.x + (L(ax, bx, u) - 250) * s, py = q.y - (324 - L(ay, by, u)) * s + 8; cell('crop_' + b.c, st, px, py, [34, 46, 58, 66][st], 1, { cols: 4, rows: 1, filter: b.dead ? 'sepia(1) brightness(.6)' : undefined }); } });
+  }
+  function herd(dt) {   // 가축: 걷다가 멈춰 먹는다 (걷기 · 먹기 시트)
+    const h = H.home(M()); if (!crowd) { crowd = {}; for (const k of Object.keys(ROAM)) { const r = ROAM[k]; crowd[k] = Array.from({ length: H.outside(M(), k) }, (_, i) => ({ k, x: R(r[0], r[1]), y: r[2] + (r[3] - r[2]) * (i + 0.5) / Math.max(1, H.outside(M(), k)), tx: R(r[0], r[1]), face: 1, t: R(0, 5), eat: R(0, 2), ph: R(0, 6) })); } }
+    for (const k in crowd) for (const a of crowd[k]) { const r = ROAM[k]; a.t += dt; a.moving = false;
+      if (a.eat > 0) { a.eat -= dt; if (a.eat <= 0) a.tx = R(r[0], r[1]); continue; }
+      const d = a.tx - a.x; if (Math.abs(d) < 6) { a.eat = R(1.5, 4); continue; } a.face = d > 0 ? 1 : -1; a.x += a.face * (k === 'chick' ? 55 : 38) * dt; a.moving = true; }
+    return Object.values(crowd).flat();
+  }
+  function drawBeast(a) { const w = ROAM[a.k][4], n = a.k + (a.moving ? '_walk' : '_eat'), im = pic(n); if (!im) return; const fed = !H.needFeed(M(), a.k), h = w * (im.height / 2) / (im.width / 3) * (a.moving ? 1 : a.k === 'cow' ? 1.1 : 1.05); shade(a.x, a.y, w * 0.42); cell(n, a.moving || fed || a.k === 'chick' ? Math.floor((a.t + a.ph) * 6) % 6 : 0, a.x, a.y, h, a.face); }
+  function drawYard(dt) {
+    const h = H.home(M()), im = pic('yard'), s = S(); ctx.drawImage(im, OX(), OY(), W0 * s, H0 * s); stepMan(dt);
+    fences('back', dt); drawHouse(dt);
+    // 굴뚝 연기: 새로 지은 집일수록 푸근하다
+    const lv = M().house || 1; for (let i = 0; i < 5; i++) { const p = (T / 5 + i / 5) % 1, x = HOUSE.x + HOUSE.w[lv] * (lv === 4 ? 0.2 : 0.3) + Math.sin(T * 0.8 + i) * 8 + p * 40, y = HOUSE.y - HOUSE.w[lv] * 0.5 - p * 130; ctx.fillStyle = `rgba(240,236,228,${0.34 * Math.sin(Math.PI * p)})`; ctx.beginPath(); ctx.arc(X(x), Y(y), (12 + p * 34) * s, 0, 7); ctx.fill(); }
+    drawPlot('barn', dt); drawPlot('coop', dt);
+    const L = herd(dt).map(a => ({ y: a.y, d: () => drawBeast(a) }));
+    L.push({ y: SPOT.pen.y - 40, d: () => drawPlot('pen', dt) }, { y: SPOT.garden.y - 40, d: () => drawPlot('garden', dt) }, { y: H1.y, d: () => drawMan(165) });
+    if (h.dog) L.push({ y: DOG.hy, d: () => { put('doghouse', DOG.hx, DOG.hy, 150); const ate = !H.needDog(M()); shade(DOG.x, DOG.y, 50); cell('dog_eat', ate ? Math.floor(T * 5) % 6 : 3 + Math.floor(T * 2) % 2, DOG.x, DOG.y, 108, 1); } });
+    L.push({ y: 520, d: () => { shade(1500, 528, 40); cell('wife', Math.floor(T * 5) % 6, 1500, 528, 150, 1); } });
+    { const u = T * 0.35, kx = 1290 + Math.sin(u) * 130, d = Math.cos(u) >= 0 ? 1 : -1; L.push({ y: 715, d: () => { shade(kx, 715, 70, 0.16); cell("kids", Math.floor(T * 7) % 6, kx, 715, 124, d); } }); }   // 아이 둘이 마당을 뛰어다닌다
+    L.sort((a, b) => a.y - b.y).forEach(o => o.d());
+    fences('front', dt); drawFx(dt);
+    if (panel || ask || fm) return;
+    // 누르는 곳
+    tap(X(HOUSE.x - 330), Y(210), 660 * s, 240 * s, () => openPanel('house')); tap(X(HOUSE.x - 260), Y(890), 520 * s, 170 * s, () => openPanel('fence'));
+    for (const k of Object.keys(SPOT)) { const q = SPOT[k], own = h.land[k], vx = X(q.x), vy = Y(q.y - 190);
+      tap(X(q.x - q.w / 2), Y(q.y - 250), q.w * s, 250 * s, () => !own ? askLand(k) : k === 'garden' ? openField() : openPanel('animal'));
+      if (!own) { const t = `${H.LAND[k].split('·')[0] === '염소' ? '우리' : H.LAND[k]} ${yang(E.land[k])}`, w = jw(t, FS.label) + 34, can = M().coins >= E.land[k]; rrect(vx - w / 2, Y(q.y) - 78, w, 40, 20, can ? UI.red : UI.paper, UI.ink, 2); jtxt(t, vx, Y(q.y) - 57, { size: FS.label, color: can ? '#FFFFFF' : UI.ink, align: 'center' }); continue; }
+      if (k === 'garden') { const st = h.beds.map((_, i) => H.bedState(M(), i)); if (st.includes('ripe')) bubble(vx, vy, 'basket', '거두기', openField, true); else if (st.includes('dry')) bubble(vx, vy, 'water', '물 주기', openField); else if (st.some(x => x === 'empty' || x === 'dead')) bubble(vx, vy, 'seed', '심기', openField); continue; }
+      const ks = Object.keys(H.AN).filter(a => H.AN[a].at === k), act = []; for (const a of ks) { if (H.ready(M(), a)) act.push([H.AN[a].oic, H.AN[a].out, () => collect(a), true]); else if (H.needFeed(M(), a)) act.push([H.AN[a].ic, H.AN[a].feed, () => feed(a)]); else if (a === 'cow' && H.cowWork(M()).ok) act.push(['calf', '일 시키기', cowWork, true]); }
+      if (!act.length && ks.every(a => !H.count(M(), a))) act.push([k === 'coop' ? 'egg' : k === 'pen' ? 'piglet' : 'calf', '사기', () => openPanel('animal')]);
+      act.forEach((a, i) => bubble(vx + (i - (act.length - 1) / 2) * 104, vy, ...a)); }
+    if (h.dog && H.needDog(M())) bubble(X(DOG.x), Y(DOG.y - 150), 'bone', '밥', feedDog);
+    if (h.yard >= 2) { const bw = 150, bx = VW() - bw - 20, by = VH / 2 - 40; rrect(bx, by, bw, 80, 22, UI.paper, UI.ink, 3); sym('right', bx + 34, by + 40, 26); jtxt(H.YARD_N[2], bx + 92, by + 41, { size: FS.label, align: 'center' }); tap(bx - 10, by - 10, bw + 20, 100, openBack); }
+    hud('마을로', () => { MT.save(M()); goScene('main'); });
+    button(24, VH - 96, 300, 72, '사기 · 넓히기', () => openPanel('house'), { size: 28, icon: 'home/hi_tools' });
+    const L2 = H.todo(M()); if (L2.length) { const q = L2[0], w = Math.max(330, jw(q.t, FS.body) + 120); button(VW() - 24 - w, VH - 96, w, 72, q.t, () => todoTap(q), { fill: UI.red, sub: `오늘 할 일 ${L2.length}가지` }); }
+    else if (Object.keys(h.land).length) coachLine('오늘 일을 다 했어요! 내일 아침 9시에 또 와요', 'ok', false, VH - 82, VW() / 2 + 60);
+    if (MT.DEV) devBar();
+  }
+  // ---------- 뒷마당 (지침 22-11): 둘째 · 셋째 우리. 마당 그림을 뒤집어 깔고 같은 담장으로 두른다 ----------
+  function openBack() { view = 'back'; panel = ask = null; H1.q = []; H1.job = null; fx = []; talk = null; H1.x = H1.tx = 1260; H1.y = H1.ty = 700; sfx('leaves', { vol: 0.5 }); }
+  function drawBack(dt) {
+    const h = H.home(M()), im = pic('yard'), s = S(); ctx.save(); ctx.translate(OX() + W0 * s, OY()); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, W0 * s, H0 * s); ctx.restore(); stepMan(dt);
+    drawFence(h.fence, 'back');
+    const L = BACK.map(([at, n, x, y, w]) => ({ y, d: () => { const own = H.barns(M(), at) >= n, p = backPop && backPop.at === at && backPop.n === n ? backPop : null;
+      if (!own) { put('stake', x, y, w * 0.9, { alpha: H.barnsMax(M(), at) >= n ? 1 : 0.4 }); return; }
+      const f = H.fill(M(), at)[n - 1]; if (p && p.t < 0.9) { p.t += dt; const u = Math.min(1, p.t / 0.6); put(at, x, y, w, { alpha: Math.min(1, u * 2), sy: 0.6 + 0.4 * u + Math.sin(u * Math.PI) * 0.12 }); } else put(FILLPIC(at, f), x, y, w); } }));
+    L.push({ y: H1.y, d: () => drawMan(165) }); L.sort((a, b) => a.y - b.y).forEach(o => o.d());
+    drawFence(h.fence, 'front'); drawFx(dt);
+    if (panel || ask || fm) return;
+    for (const [at, n, x, y, w] of BACK) { const own = H.barns(M(), at) >= n, can = H.barnsMax(M(), at) >= n && H.barns(M(), at) === n - 1 && H.barns(M(), at) > 0, vx = X(x);
+      if (own) { const ks = Object.keys(H.AN).filter(a => H.AN[a].at === at), c = ks.reduce((q, a) => q + H.inside(M(), a), 0), cap = ks.reduce((q, a) => q + (E.inside[H.AN[a].n] || 0), 0) * H.barns(M(), at);
+        tap(X(x - w / 2), Y(y - 260), w * s, 260 * s, () => openPanel('animal')); const t = `${c}/${cap}`, tw = jw(t, FS.label) + 30; rrect(vx - tw / 2, Y(y) - 70, tw, 38, 19, UI.paper, UI.ink, 2); jtxt(t, vx, Y(y) - 50, { size: FS.label, align: 'center' }); continue; }
+      if (H.barnsMax(M(), at) < n) { lockAt(vx, Y(y) - 90, 26); continue; }   // 집터를 더 넓혀야 한다(자물쇠만, 19-64)
+      if (!can) continue; const t = `${H.LAND[at].split('·')[0] === '염소' ? '우리' : H.LAND[at]} ${yang(H.morePrice(at))}`, tw = jw(t, FS.label) + 34, ok = M().coins >= H.morePrice(at);
+      rrect(vx - tw / 2, Y(y) - 78, tw, 40, 20, ok ? UI.red : UI.paper, UI.ink, 2); jtxt(t, vx, Y(y) - 57, { size: FS.label, color: ok ? '#FFFFFF' : UI.ink, align: 'center' }); tap(X(x - w / 2), Y(y - 250), w * s, 250 * s, () => askMore(at)); }
+    hud('마당으로', () => { view = 'yard'; fx = []; talk = null; H1.q = []; H1.job = null; H1.x = H1.tx = 1180; H1.y = H1.ty = 640; });
+    if (MT.DEV) devBar();
+  }
+  function hud(back, fn) {
+    hudGroup([{ icon: 'ic_coins', n: `흥부 ${yang(M().coins)}` }], 24);
+    const w = 170, x = VW() - 24 - w; pillBox(x, 20, w, 56); jtxt('← ' + back, x + w / 2, 49, { size: 22, align: 'center' }); tap(x, 14, w, 68, fn);
+  }
+  function devBar() {   // 개발 기간에만: 하루를 넘겨 보고 돈을 넣어 본다
+    H.devTopUp(M());   // 흥부 돈 무한(개발 기간)
+    const b = (x, w, t, fn) => { ctx.save(); ctx.globalAlpha = 0.85; pillBox(x, 24, w, 48, '#E7D9BC'); jtxt(t, x + w / 2, 49, { size: FS.label, align: 'center' }); ctx.restore(); tap(x, 18, w, 60, fn); };
+    const x = VW() / 2 - 40; b(x, 150, '하루 넘기기', () => { H.skipDay(M()); say('꼬끼오! 새 아침이오'); sfx('birds'); }); b(x + 160, 170, '시험 돈 +금화', () => { M().coins += 10000; MT.save(M()); sfx('coinBig'); });
+  }
+
+  // ---------- 묻는 창 ----------
+  function askLand(k) { ask = { title: `${H.LAND[k]} 터`, pic: 'home/' + k, lines: [{ garden: '씨앗을 심고 날마다 물을 주면 채소가 자라요', coop: '닭 3마리가 마당에서 놀고 30마리가 닭장에 들어요. 먹이를 주면 달걀을 낳아요', pen: '염소 · 돼지 3마리씩 마당에서, 염소 10 · 돼지 20마리가 우리에 들어요', barn: '소 3마리가 마당에서, 10마리가 외양간에 들어요' }[k]], price: E.land[k], yes: () => buyLand(k) }; sfx('pop2'); }
+  function askMore(at) { ask = { title: `${H.LAND[at]} 한 채 더`, pic: 'home/' + FILLPIC(at, 2), lines: [{ coop: '닭 30마리가 더 들어요', pen: '염소 10 · 돼지 20마리가 더 들어요', barn: '소 10마리가 더 들어요' }[at]], price: H.morePrice(at), yes: () => buyMore(at) }; sfx('pop2'); }
+  function askYard() { const n = H.yardNext(M()); if (!n) return; ask = { title: `${H.YARD_N[n.lv]} 넓히기`, pic: 'home/' + (n.lv === 2 ? 'pen_f1' : 'coop_f2'), lines: [n.lv === 2 ? '닭장 · 우리 · 외양간을 한 채씩 더 지어요' : '닭장을 한 채 더 지어요'], price: n.price, yes: buyYard }; sfx('pop2'); }
+  function askSell(k) { ask = { title: `${H.AN[k].n} 한 마리 팔기`, pic: `home/${k}_walk`, sheet: 1, lines: ['정말 팔까요? 기르던 정이 있는데…'], gain: H.sellBack(k), yesT: '팔기', yes: () => { const n = H.sellAnimal(M(), k); ask = null; crowd = null; if (n) { sfx('coinBig'); popup(`+${yang(n)}`, VW() / 2, 220, { world: false, size: 48 }); } } }; }
+  function drawAsk() {
+    ctx.fillStyle = 'rgba(25,14,6,.55)'; ctx.fillRect(0, 0, VW(), VH); tap(0, 0, VW(), VH, () => {}, true);
+    const w = 780, h = 430, x = (VW() - w) / 2, y = 130; dialogBox(x, y, w, h); brush(ask.title, x + w / 2, y + 52, { size: FS.big });
+    const im = IMG[ask.pic]; if (im) { const cw = ask.sheet ? im.width / 3 : im.width, ch = ask.sheet ? im.height / 2 : im.height, s = Math.min(270 / cw, 210 / ch); ctx.drawImage(im, 0, 0, cw, ch, x + 180 - cw * s / 2, y + 205 - ch * s / 2, cw * s, ch * s); }
+    let ty = y + 130; for (const l of ask.lines) for (const q of linesOf(l, 380, FS.label, 3)) { jtxt(q, x + 350, ty, { size: FS.label }); ty += 34; }
+    const p = ask.price || ask.gain, lack = ask.price && M().coins < ask.price; jtxt(yang(p), x + 350, ty + 26, { size: FS.head, color: lack ? UI.red : UI.ink }); if (p >= 1000) jtxt(HANJA(p), x + 350, ty + 64, { size: FS.label, color: UI.muted });
+    button(x + 50, y + h - 100, 320, 72, '다음에', () => { ask = null; }); button(x + w - 370, y + h - 100, 320, 72, ask.yesT || '사기', ask.yes, { fill: UI.red, dim: lack });
+  }
+
+  // ---------- 사기 창: 집 · 담장 · 땅 · 가축 ----------
+  const TABS = [['house', '집'], ['fence', '담장'], ['land', '땅'], ['animal', '가축']];
+  function openPanel(t) { panel = t; ask = null; sfx('pop2'); const lv = (M().house || 1) + 1, f = H.home(M()).fence + 1; for (const n of t === 'house' ? ['f_house' + lv, ...(LONG.includes('house' + lv) ? partsOf('b/house' + lv) : [])] : t === 'fence' ? ['f_fence' + f, ...(LONG.includes('fence' + f) ? partsOf('b/fence' + f) : [])] : []) if ((HOME_FILM['home/' + n] || n.startsWith('b/')) && !IMG['home/' + n]) loadImg('home/' + n); }
+  function drawPanel() {
+    ctx.fillStyle = 'rgba(25,14,6,.6)'; ctx.fillRect(0, 0, VW(), VH); tap(0, 0, VW(), VH, () => {}, true);
+    const w = Math.min(1240, VW() - 48), x = (VW() - w) / 2, y = 92, h = 604; dialogBox(x, y, w, h); hudGroup([{ icon: 'ic_coins', n: `흥부 ${yang(M().coins)}` }], 24);
+    let tx = x + 24; for (const [id, n] of TABS) { const tw = 130; rrect(tx, y + 20, tw, 56, 28, panel === id ? UI.ink : '#FFFFFF', UI.ink, 2); jtxt(n, tx + tw / 2, y + 49, { size: FS.body, color: panel === id ? '#FFFFFF' : UI.ink, align: 'center' }); tap(tx, y + 14, tw, 68, () => openPanel(id)); tx += tw + 12; }
+    closeBtn(x + w - 46, y + 48, () => { panel = null; });
+    ({ house: pHouse, fence: pFence, land: pLand, animal: pAnimal })[panel](x + 24, y + 96, w - 48, h - 120);
+  }
+  const frameBox = (x, y, w, h, hot) => rrect(x, y, w, h, 18, hot ? '#FFF9E8' : 'rgba(255,255,255,.45)', hot ? UI.red : 'rgba(42,28,18,.35)', hot ? 3 : 2);
+  const fitPic = (n, cx, by, mw, mh, alpha = 1) => { const im = pic(n); if (!im) return; const s = Math.min(mw / im.width, mh / im.height); ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, cx - im.width * s / 2, by - im.height * s, im.width * s, im.height * s); ctx.restore(); };
+  let seeBig = false;   // 집 창에서 큰 기와집 조건을 보는 중
+  function pHouse(x, y, w, h) {   // 지금 집 ▶ 다음 집, 그 옆에 큰 기와집(입동이 열리면 활성화 — 제작지침 10-4)
+    const lv = M().house || 1, next = H.deedCheck(M(), lv + 1), LAST = 6, big = next && next.lv < LAST, open = H.houseOpen(M(), LAST); if (!big || !open) seeBig = false;
+    const d = seeBig ? H.deedCheck(M(), LAST) : next, gap = 44, bw = big ? 300 : 0, cw = big ? (w - bw - gap * 2) / 2 : (w - 60) / 2;
+    const card = (cx, cw, n, tag, hot, a = 1) => { frameBox(cx, y, cw, 330, hot); fitPic('house' + n, cx + cw / 2, y + 262, cw - 40, 225, a); jtxt(tag, cx + 20, y + 28, { size: FS.label, color: hot ? UI.red : UI.muted }); brush(H.HOUSE_N[n], cx + cw / 2, y + 296, { size: FS.head }); const up = Math.round((MT.houseMul(M(), n) - 1) * 100); if (up) jtxt(`버는 돈 +${up}%`, cx + cw - 18, y + 28, { size: FS.label, color: UI.red, align: 'right' }); };   // 집마다 버는 돈 덤(22-10)
+    card(x, cw, lv, '지금 집', false);
+    if (!next) { jtxt('마지막 집까지 다 지었어요! 손수 지은 집이에요', x + w / 2, y + 420, { size: FS.body, align: 'center' }); return; }
+    const g = big ? gap : 60, nx = x + cw + g; jtxt('▶', x + cw + g / 2, y + 160, { size: FS.head, color: UI.red, align: 'center' }); card(nx, cw, next.lv, '다음 집', !seeBig); if (big) tap(nx, y, cw, 330, () => { seeBig = false; sfx('pop2'); });
+    if (big) { const bx = x + w - bw; jtxt('▶', bx - gap / 2, y + 160, { size: FS.head, color: open ? UI.red : UI.muted, align: 'center' }); card(bx, bw, LAST, '', seeBig, open ? 1 : 0.35); if (!open) lockAt(bx + bw / 2, y + 165, 44);
+      tap(bx, y, bw, 330, () => { if (open) { seeBig = true; sfx('pop2'); } }); }
+    let ly = y + 366; icon('hi_deed', x + 34, ly + 18, 56); jtxt('집문서', x + 74, ly, { size: FS.label, color: UI.muted }); let lx = x + 74; for (const c of d.list) { const t = `${c.have >= c.n ? '✓' : '○'} ${c.t} (${Math.min(c.have, c.n)}/${c.n})`; jtxt(t, lx, ly + 34, { size: FS.label, color: c.have >= c.n ? UI.ink : UI.red }); lx += jw(t, FS.label) + 26; }
+    const lack = M().coins < d.price; jtxt(yang(d.price), x + 20, ly + 88, { size: FS.head, color: lack ? UI.red : UI.ink }); jtxt(HANJA(d.price), x + 40 + jw(yang(d.price), FS.head), ly + 90, { size: FS.label, color: UI.muted });
+    if (seeBig) button(x + w - 330, ly + 46, 330, 72, '새 집 짓기', () => { seeBig = false; }, { fill: UI.red, dim: true });
+    else button(x + w - 330, ly + 46, 330, 72, '새 집 짓기', buyHouse, { fill: UI.red, dim: lack || (!d.ok && !MT.DEV) });
+  }
+  function pFence(x, y, w, h) {
+    const lv = H.home(M()).fence, cw = (w - 48) / 4; for (let i = 1; i <= 4; i++) { const cx = x + (i - 1) * (cw + 16), next = i === lv + 1; frameBox(cx, y, cw, 400, next); const im = pic('fence' + i); if (im) { const sx = im.width * 0.2, sw = im.width * 0.6, sy = im.height * 0.55, sh = im.height * 0.45, s = (cw - 20) / sw; ctx.save(); if (i > lv + 1) ctx.globalAlpha = 0.45; ctx.drawImage(im, sx, sy, sw, sh, cx + 10, y + 60, sw * s, sh * s); ctx.restore(); }
+      brush(H.FENCE_N[i], cx + cw / 2, y + 34, { size: FS.head }); jtxt(`도둑 들 확률 ${H.fenceRisk(i)}%`, cx + cw / 2, y + 250, { size: FS.label, align: 'center', color: UI.muted });
+      if (i <= lv) jtxt(i === lv ? '지금 담장' : '지남', cx + cw / 2, y + 340, { size: FS.body, align: 'center', color: i === lv ? UI.red : UI.muted });
+      else { jtxt(yang(H.fencePrice(i)), cx + cw / 2, y + 288, { size: FS.body, align: 'center', color: next && M().coins < H.fencePrice(i) ? UI.red : UI.ink }); if (next) button(cx + 14, y + 314, cw - 28, 68, '담장 치기', buyFence, { fill: UI.red, dim: M().coins < H.fencePrice(i) }); else button(cx + 14, y + 314, cw - 28, 68, '담장 치기', () => {}, { dim: true }); } }
+  }
+  function pLand(x, y, w) {
+    const ks = Object.keys(SPOT).sort((a, b) => E.land[a] - E.land[b]), h = H.home(M()), cw = (w - 64) / 5; pYard(x + 4 * (cw + 16), y, cw); ks.forEach((k, i) => { const cx = x + i * (cw + 16), own = h.land[k], lack = M().coins < E.land[k]; frameBox(cx, y, cw, 400, !own && !lack); fitPic(k, cx + cw / 2, y + 250, cw - 40, 180, own ? 1 : 0.75); brush(H.LAND[k], cx + cw / 2, y + 34, { size: FS.head });
+      if (own) jtxt('✓ 샀어요', cx + cw / 2, y + 340, { size: FS.body, align: 'center', color: UI.red }); else { jtxt(yang(E.land[k]), cx + cw / 2, y + 288, { size: FS.body, align: 'center', color: lack ? UI.red : UI.ink }); button(cx + 14, y + 314, cw - 28, 68, '땅 사기', () => askLand(k), { fill: UI.red, dim: lack }); } });
+  }
+  function pYard(cx, y, cw) {   // 집터 넓히기 카드: 다음 단계 · 값 · 집이 모자라면 자물쇠
+    const n = H.yardNext(M()), h = H.home(M()); frameBox(cx, y, cw, 400, !!n && (M().house || 1) >= n.house && M().coins >= n.price); fitPic(n && n.lv === 3 ? 'coop_f2' : 'pen_f1', cx + cw / 2, y + 250, cw - 40, 180, n ? 0.85 : 1); brush(n ? H.YARD_N[n.lv] : H.YARD_N[h.yard], cx + cw / 2, y + 34, { size: FS.head });
+    if (!n) { jtxt('✓ 넓혔어요', cx + cw / 2, y + 340, { size: FS.body, align: 'center', color: UI.red }); return; }
+    if ((M().house || 1) < n.house && !MT.DEV) { fitPic('house' + n.house, cx + cw / 2, y + 300, 90, 60); lockAt(cx + cw / 2, y + 340, 26); return; }
+    const lack = M().coins < n.price; jtxt(yang(n.price), cx + cw / 2, y + 288, { size: FS.body, align: 'center', color: lack ? UI.red : UI.ink }); button(cx + 14, y + 314, cw - 28, 68, '넓히기', askYard, { fill: UI.red, dim: lack });
+  }
+  function pAnimal(x, y, w) {
+    const ks = ['chick', 'goat', 'pig', 'cow', 'dog'], h = H.home(M()), cw = (w - 56) / 5; ks.forEach((k, i) => { const cx = x + i * (cw + 14), dog = k === 'dog', s = dog ? null : H.stockOf(k), n = dog ? h.dog : H.count(M(), k), mx = dog ? 1 : H.capOf(M(), k), p = dog ? H.dogPrice : s.price, land = dog || h.land[H.AN[k].at], ok = dog || M().house >= s.house || MT.DEV, lack = M().coins < p, full = n >= mx; frameBox(cx, y, cw, 400, land && ok && !full && !lack);
+      const im = pic(k + '_walk'); if (im) { const f = Math.floor(T * 6) % 6, aw = im.width / 3, ah = im.height / 2, z = Math.min((cw - 30) / aw, 130 / ah); ctx.save(); if (!land) ctx.globalAlpha = 0.45; ctx.drawImage(im, (f % 3) * aw, Math.floor(f / 3) * ah, aw, ah, cx + cw / 2 - aw * z / 2, y + 196 - ah * z, aw * z, ah * z); ctx.restore(); }
+      brush(dog ? '개' : H.AN[k].n, cx + cw / 2 - 26, y + 34, { size: FS.head }); jtxt(`${n}/${mx}`, cx + cw / 2 + 34, y + 36, { size: FS.label, color: UI.muted, align: 'center' });
+      const info = { chick: ['먹이 주면 달걀', `하루 ${s && s.day}냥`], goat: ['날마다 젖', `하루 ${s && s.day}냥`], pig: ['7일마다 새끼', s && s.baby && yang(s.baby[1])], cow: ['14일마다 송아지', s && s.baby && yang(s.baby[1])], dog: ['도둑을 쫓아요', '날마다 밥 주기'] }[k]; jtxt(info[0], cx + cw / 2, y + 220, { size: FS.label, align: 'center' }); jtxt(info[1], cx + cw / 2, y + 250, { size: FS.label, align: 'center', color: UI.muted });
+      if (full && !dog && H.barns(M(), H.AN[k].at) < H.barnsMax(M(), H.AN[k].at)) button(cx + 8, y + 314, cw - 16, 68, '우리 짓기', () => askMore(H.AN[k].at), { fill: UI.red });
+      else if (full && !dog && H.yardNext(M())) button(cx + 8, y + 314, cw - 16, 68, '집터 넓히기', askYard, { fill: UI.red });
+      else if (full) jtxt('다 찼어요', cx + cw / 2, y + 346, { size: FS.label, align: 'center', color: UI.red });
+      else if (!land) button(cx + 8, y + 314, cw - 16, 68, '사기', () => askLand(H.AN[k].at), { dim: true });
+      else { jtxt(yang(p), cx + cw / 2, y + 288, { size: FS.body, align: 'center', color: lack ? UI.red : UI.ink }); button(cx + 8, y + 314, cw - 16, 68, '사기', dog ? buyDog : () => buyAnimal(k), { fill: UI.red, dim: lack || !ok }); }
+      if (!dog && n) { const t = `한 마리 팔기 ${yang(H.sellBack(k))}`, tw = Math.min(cw, jw('팔기', FS.label) + 40); pillBox(cx + cw / 2 - tw / 2, y + 412, tw, 48); jtxt('팔기', cx + cw / 2, y + 437, { size: FS.label, align: 'center' }); tap(cx + cw / 2 - tw / 2 - 10, y + 404, tw + 20, 62, () => askSell(k)); } });
+  }
+
+  // ---------- 텃밭 ----------
+  const span = i => { const r = ROW[i], left = unX(330), right = unX(VW() - (i === 3 ? 400 : 30)); return [Math.max(r.x0, left), Math.min(r.x1, right)]; };
+  const bedX = (i, j, n = 6) => { const [a, b] = span(i); return a + (b - a) * (j + 0.5) / n; };
+  let rowPop = [9, 9, 9, 9], wetT = [0, 0, 0, 0];
+  function doWater(i) { if (H.bedState(M(), i) !== 'dry' || H1.q.some(q => q.tag === 'w' + i) || (H1.job && H1.job.tag === 'w' + i)) return; const [a, b] = span(i), r = ROW[i];
+    go(a - 95, r.y + 34, 'act_water', 0.95, 0.5, () => { if (!H.water(M(), i)) return; sfx('gourdwater'); for (let k = 0; k < 46; k++) fx.push({ k: 'drop', x: a - 10, y: r.y - 110 * r.k, vx: R(0.2, 1) * (b - a) * 1.7, vy: R(-330, -160), t: -k * 0.006, life: R(0.5, 0.72) }); rowPop[i] = 0; if (Math.random() < 0.5) say(pick(['쑥쑥 자라라!', '물 먹고 힘내라!', '어이구, 시원하겠다!', '내 배보다 네 배가 먼저다!'])); }, 1); Object.assign(H1.q[H1.q.length - 1], { tag: 'w' + i, row: i }); }
+  const busyRow = i => H1.q.some(q => q.row === i) || !!(H1.job && H1.job.row === i);   // 이미 흥부가 그 이랑으로 가고 있다
+  function doPlant(i, id) { const c = H.crop(id), r = ROW[i], [a] = span(i); go(a - 95, r.y + 34, 'act_sow', 0.9, 0.55, () => { const q = H.plant(M(), i, id); if (q === 'poor') { poor(c.seed); H1.q = []; return; } if (q !== 'ok') return; sfx('leaves'); rowPop[i] = 0; dust((a + span(i)[1]) / 2, r.y, 8, 500); say(`${c.name} 씨앗 ${yang(c.seed)}어치 뿌렸소!`); }, 1); H1.q[H1.q.length - 1].row = i; }
+  function doHarvest(i) { if (H.bedState(M(), i) !== 'ripe' || H1.q.some(q => q.tag === 'h' + i) || (H1.job && H1.job.tag === 'h' + i)) return; const b = H.home(M()).beds[i], r = ROW[i], [a] = span(i);
+    go(a - 95, r.y + 34, 'act_harvest', 1.2, 0.3, () => { const g = H.harvest(M(), i); if (!g) return; sfx('pop2'); sfx('sack', { delay: 0.2 }); for (let j = 0; j < 6; j++) fx.push({ k: 'veg', c: b.c, x: bedX(i, j), y: r.y - 40, vx: R(-60, 60) - 160, vy: R(-560, -420), t: -j * 0.05, life: 0.85, h: 190 * r.k }); coins((a + span(i)[1]) / 2, r.y - 130, g.got); say(`${g.c.name} 팔아 ${yang(g.got)} 벌었소!`);
+      const h = H.home(M()); if (g.opened) fx.push({ k: 'later', t: -1.2, life: 0.01, fn: () => { sfx('fanfare'); popup(`새 씨앗 열림! ${H.crop(g.opened).name}`, VW() / 2, 190, { world: false, size: 52, life: 2.4, vy: -10 }); } });
+      if (!h.seen.market) { h.seen.market = 1; MT.save(M()); fx.push({ k: 'later', t: -1.0, life: 0.01, fn: () => play('f_market', '첫 채소를 장에 내다 팔았어요!', 'market') }); } }, 1); Object.assign(H1.q[H1.q.length - 1], { tag: 'h' + i, row: i }); }
+  function rowTap(i) { if (busyRow(i)) return; const st = H.bedState(M(), i); if (st === 'dry') doWater(i); else if (st === 'ripe') doHarvest(i); else if (st === 'empty') { seedAt = i; sfx('pop2'); } else if (st === 'dead') { H.clearBed(M(), i); dust((span(i)[0] + span(i)[1]) / 2, ROW[i].y, 14, 500); sfx('shovel'); say('다음엔 물을 꼭 주겠소…'); } else say(pick(['오늘 물은 다 줬소!', '내일 또 물 주러 오겠소'])); }
+  function drawField(dt) {
+    const im = pic('field'), s = S(), h = H.home(M()); ctx.drawImage(im, OX(), OY(), W0 * s, H0 * s); stepMan(dt, 1500);
+    const st = ROW.map((_, i) => H.bedState(M(), i));
+    let manRow = ROW.findIndex(r => H1.y <= r.y + 40); if (manRow < 0) manRow = 3;
+    ROW.forEach((r, i) => {
+      rowPop[i] += dt; const b = h.beds[i], [a, e] = span(i); wetT[i] += ((st[i] === 'wet' ? 1 : 0) - wetT[i]) * Math.min(1, dt * 4);
+      if (wetT[i] > 0.02) { ctx.save(); ctx.globalAlpha = 0.3 * wetT[i]; ctx.fillStyle = '#1d0f06'; ctx.beginPath(); ctx.ellipse(X((a + e) / 2), Y(r.y - 4), ((e - a) / 2 + 60) * s, 46 * r.k * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      if (b) { const g = H.bedStage(b), sh = pic('crop_' + b.c); if (sh) for (let j = 0; j < 6; j++) { const k = Math.min(1, Math.max(0, rowPop[i] * 3 - j * 0.18)), bob = rowPop[i] < 1.2 ? 1 + Math.sin(k * Math.PI) * 0.18 : 1, hh = 250 * sh.height / (sh.width / 4) * r.k * 0.78; cell('crop_' + b.c, g, bedX(i, j), r.y + 16, hh * bob, 1, { cols: 4, rows: 1, rot: Math.sin(T * 1.4 + j + i * 2) * 0.018, filter: b.dead ? 'sepia(1) saturate(.5) brightness(.6)' : undefined }); } }
+      if (i === manRow) drawMan(230 * r.k + 30);
+    });
+    drawFx(dt);
+    if (fm) return;
+    ROW.forEach((r, i) => {   // 왼쪽 이름표: 무엇이 얼마나 자랐나
+      const b = h.beds[i], c = b && H.crop(b.c), t = st[i] === 'empty' ? '빈 이랑' : st[i] === 'dead' ? '말랐어요' : st[i] === 'ripe' ? `${c.name} 거두기` : `${c.name} ${c.days - b.g}일 남음`, y = clamp(Y(r.y) - 24, 96, VH - 150), w = 178, hot = st[i] === 'ripe' || st[i] === 'dry';
+      if (seedAt < 0) { pillBox(20, y, w, 46, hot ? '#FFF3C4' : UI.paper, hot ? 3 : 2); icon('hi_' + (st[i] === 'ripe' ? 'basket' : st[i] === 'dry' ? 'water' : 'seed'), 20 + 24, y + 23, 34); jtxt(t, 20 + 46, y + 24, { size: FS.label, color: st[i] === 'dead' ? UI.red : UI.ink }); tap(0, Y(r.y) - 66 * r.k - 8, VW() - (i === 3 ? 380 : 0), 92 * r.k + 8, () => rowTap(i)); } });
+    if (seedAt >= 0) { drawSeeds(); return; }
+    hud('마당으로', () => { view = 'yard'; fx = []; talk = null; H1.q = []; H1.job = null; H1.x = H1.tx = 1600; H1.y = H1.ty = 760; });
+    const n = k => st.filter((x, i) => x === k && !busyRow(i)).length; let lab = null, fn = null, sub = null;
+    if (n('ripe')) { lab = '모두 거두기'; sub = `${n('ripe')}이랑`; fn = () => st.forEach((x, i) => x === 'ripe' && doHarvest(i)); } else if (n('dry')) { lab = '모두 물 주기'; sub = `${n('dry')}이랑`; fn = () => st.forEach((x, i) => x === 'dry' && doWater(i)); } else if (n('empty')) { lab = '씨앗 고르기'; sub = `빈 이랑 ${n('empty')}`; fn = () => { seedAt = st.findIndex((x, i) => x === 'empty' && !busyRow(i)); sfx('pop2'); }; }
+    if (lab) button(VW() - 24 - 330, VH - 104, 330, 80, lab, fn, { fill: UI.red, sub }); else if (!H1.q.length && !H1.job) coachLine('오늘 물은 다 줬어요. 내일 또 와요', 'ok', false, 100);
+    if (MT.DEV) devBar();
+  }
+  function drawSeeds() {
+    ctx.fillStyle = 'rgba(25,14,6,.55)'; ctx.fillRect(0, 0, VW(), VH); tap(0, 0, VW(), VH, () => {}, true);
+    const w = Math.min(1180, VW() - 48), x = (VW() - w) / 2, y = 24, hh = 672, empt = ROW.map((_, i) => i).filter(i => H.bedState(M(), i) === 'empty' && !busyRow(i)); if (!empt.includes(seedAt)) { seedAt = -1; return; } dialogBox(x, y, w, hh); brush('무엇을 심을까?', x + 40, y + 48, { size: FS.big, align: 'left' }); hudGroup([{ icon: 'ic_coins', n: yang(M().coins) }], x + w - 320, y + 20); closeBtn(x + w - 46, y + 48, () => { seedAt = -1; });
+    const cw = (w - 48 - 36) / 4, ch = 236; H.CROP_IDS.forEach((id, k) => { const c = H.crop(id), cx = x + 24 + (k % 4) * (cw + 12), cy = y + 96 + Math.floor(k / 4) * (ch + 12), open = H.cropOpen(M(), id), list = seedAll ? empt : [seedAt], cost = c.seed * list.length, lack = M().coins < c.seed; frameBox(cx, cy, cw, ch, open && !lack);
+      const im = pic('crop_' + id), z = Math.min(120 / (im.width / 4), 116 / im.height); ctx.save(); if (!open) { ctx.globalAlpha = 0.35; ctx.filter = 'grayscale(1)'; } ctx.drawImage(im, im.width * 3 / 4, 0, im.width / 4, im.height, cx + 10, cy + 148 - im.height * z, im.width / 4 * z, im.height * z); ctx.restore();
+      brush(c.name, cx + cw - 70, cy + 36, { size: FS.head }); jtxt(`${c.days}일`, cx + cw - 70, cy + 76, { size: FS.label, align: 'center', color: UI.muted });
+      if (open) { jtxt(`씨앗 ${c.seed}냥`, cx + cw - 70, cy + 110, { size: FS.label, align: 'center', color: lack ? UI.red : UI.ink }); rrect(cx + 10, cy + 162, cw - 20, 60, 14, UI.red, UI.ink, 2); jtxt(`거두면 ${MT.gain(M(), c.sell)}냥`, cx + cw / 2, cy + 193, { size: FS.body, align: 'center', color: '#FFFFFF' }); tap(cx, cy, cw, ch, () => { if (lack) { poor(c.seed); return; } list.slice(0, Math.max(1, Math.floor(M().coins / c.seed))).forEach(i => doPlant(i, id)); seedAt = -1; }); }
+      else { const pv = H.crop(H.CROP_IDS[k - 1]), have = H.home(M()).cut[pv.id] || 0; lockAt(cx + cw / 2, cy + 190, 30); } });
+    const by = y + hh - 74; [[false, '이 이랑만'], [true, `빈 이랑 모두 (${empt.length})`]].forEach(([v, t], i) => { const bw = 270, bx = x + w / 2 + (i ? 8 : -bw - 8); rrect(bx, by, bw, 54, 27, seedAll === v ? UI.ink : '#FFFFFF', UI.ink, 2); jtxt(t, bx + bw / 2, by + 28, { size: FS.label, align: 'center', color: seedAll === v ? '#FFFFFF' : UI.ink }); tap(bx, by - 6, bw, 66, () => { seedAll = v; }); });
+  }
+
+  function draw(dt) {
+    T += dt; H.home(M());
+    if (!loaded) { ctx.fillStyle = '#E9D3A6'; ctx.fillRect(0, 0, VW(), VH); const im = pic('house' + (M().house || 1)); if (im) { const s = 420 / im.width; ctx.drawImage(im, VW() / 2 - 210, 190, 420, im.height * s); } jtxt('마당을 펴는 중…', VW() / 2, 520, { size: FS.body, align: 'center' }); hud('마을로', () => goScene('main')); return; }
+    if (fm) { drawFilm(dt); return; }
+    if (view === 'field') drawField(dt); else if (view === 'back') drawBack(dt); else drawYard(dt);
+    if (fm) return;
+    if (panel) drawPanel(); if (ask) drawAsk();
+  }
+  // 마을 지도 위의 흥부네 집: 지금 집 · 텃밭 · 닭장이 그대로 보인다. at(x, y)는 지도 좌표 → 화면, s는 배율
+  const HUBW = [0, 250, 225, 262, 280, 285, 318];
+  function drawHub(at, s) { const lv = M().house || 1, im = IMG['home/house' + lv]; if (!im) return; const w = HUBW[lv] * s, p = at(2034, 456); ctx.save(); ctx.fillStyle = 'rgba(50,30,10,.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3 * s, w * 0.48, 12 * s, 0, 0, 7); ctx.fill(); ctx.restore(); ctx.drawImage(im, p.x - w / 2, p.y - im.height * w / im.width, w, im.height * w / im.width); }
+  const busy = () => H.todo(M()).some(q => !q.soft);
+  return { enter, draw, drawHub, busy, HUBW, dbg: { H, st: () => ({ view, panel, ask: !!ask, fm: fm && fm.key, loaded }), openPanel, openField, setSeed: i => { seedAt = i; }, play, endFilm, buyHouse, buyFence, buyLand, buyAnimal, buyDog, buyYard, buyMore, openBack, askYard, feed, collect, rowTap, skip: () => H.skipDay(M()) } };
+}
