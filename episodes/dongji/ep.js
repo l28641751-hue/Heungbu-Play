@@ -1,0 +1,18 @@
+// 26편 동지 — 편 묶음: ep.js 정보 · rules.js 규칙 · lines.js 대사. 미니 「새알심 빚기」 · 이벤트 「팥죽 뿌리기」 · 놀이 틀은 summer.js · autumn.js (2026-12-20 겨울 여섯 편, 제작지침 19-70)
+// 그림은 assets/img/dongji/ (힉스필드 GPT Image 2.6, 제작지침 0-1). 밥상은 겨울 공통 assets/img/win/. 앱에는 넣지 않고 배포 사이트에서 내려받는다(packs_store.js)
+export const EP = {
+  id: 'dongji', no: 26, name: '동지', kind: '절기', date: '2027-12-22',
+  title: '26편 · 동지', card: 'ep26', cardZoom: 1.45, dexBase: 2300, weather: 'glow', season: 'winter',
+  tempt: {"yeot": "쫀득♪", "tavern": "후후"}, hideAt: '가마솥 뒤·장독',
+  meaning: '밤이 가장 긴 날. 붉은 팥죽을 쑤어 먹고 대문에 뿌려 나쁜 기운을 쫓는다.',
+  hanja: '豆', hanjaRead: '豆 (콩 두)',
+  work: '팥 삶기', lure: '팥죽', feast: '팥죽과 동치미',
+  anim: { work: ['mg_h', 0.88, 'tap'] },
+  wt: {"carryFirst": "팥을 지고 가마솥으로!", "carryNext": "다음 가마솥으로!", "lost": "놓쳤다! 팥을 내던지고 튄다!", "load": "팥이 자리를 잡는다!", "fixed": "한 되 다 했다!", "call": "가마솥", "calls": "가마솥이 기다린다!", "target": "▼ 여기! 팥 내리기", "site": "가마솥", "follow": "흥부 따라붙기", "done": "팥 삶기를 다 했다!", "lureName": "팥죽"},
+  w: {"sheet": "팥", "unit": "되", "doing": "팥 삶기 하는 중", "noun": "팥 삶기", "goalCry": "팥 {n}되를 삶아라!", "goalDone": "다 했다", "gotWord": "한", "doneWord": "했다", "doneName": "마친 팥", "doVerb": "잡으면", "bolt": "한두 되 하면 또 튄다!", "mine": "팥", "lostSay": "도깨비가 팥 {n}되를 다 흩어 놓았다!", "result": "동지 편 결과", "intro": "동지다! 흥부는 팥 삶기 보고 줄행랑!", "howWork": "잡으면 흥부가 그 자리에서 팥 삶기를 한다. 화면을 빠르게 두드려 한 되씩 마친다", "howWork2": "빠르게 두드려 팥 삶기", "round0": "흥부를 잡아 팥 삶기를 시켜라!", "pick": "목표를 다 채우면 마당이 바로 끝난다 — 흥부와 부딪히면 그대로 잡는다!", "lureTip": "바닥의 [팥죽] 쪽으로 꾀어내면 정신없이 논다", "lurePop": "팥죽에 정신이 팔렸다", "tipBig": "팁: 겨울 도깨비는 첫 마당부터! 묵 · 팥 주머니 · 부적으로 막고 [뛰기]로 피해요"},
+  story: {"seq": 8, "cap": [[0, "동지다! 일 년 중 밤이 가장 긴 날이구나!"], [1, "팥을 삶아 팥죽을 쑤자!"], [2, "흥부가 가마솥 뒤로…"], [3, "흥부야, 주걱 놓고 어디 가느냐!"], [4, "가마솥 뒤에 숨었구나!"], [5, "아이고, 팥죽이 튀어 얼굴이 빨개졌소!"], [6, "하하, 도깨비 얼굴이 따로 없구나!"], [7, "동지 팥죽을 먹으면 한 살 더 먹는다~"]], "snd": [[2.1, "whistle"], [5.0, "boing"], [6.1, "dongji_heungbu1", 1], [7.1, "laughN", 1]]},
+  mini: { kind: 'draw', name: '새알심 빚기', open: '찹쌀가루 1·익반죽 그릇 3·팥죽 5가 모이면 열려요', mats: [["chapssal", "찹쌀가루", "ic_a"], ["ikban", "익반죽 그릇", "ic_b"], ["patjuk", "팥죽", "ic_c"]], cfg: {"name": "새알심 빚기", "unit": "빚은 새알심", "icon": "mini_icon", "good": ["동글동글!", "예쁘다!", "쫀득하다!"], "bad": ["반죽이 터졌다!", "앗, 찌그러졌다!"], "coach": "동그란 고리를 따라 손가락으로 빙 돌려요. 고리 밖으로 나가면 터져요", "time": 40}, learn: ["동지 팥죽에는 찹쌀로 빚은 동그란 새알심을 넣어요.", "나이 수만큼 새알심을 먹는다는 말도 있었대요."], fail: {"cap3": ["반죽이 터졌다!", "새알심이 데굴데굴!", "형님, 잡아 주오!"], "snd3": ["scratch", "swing", "boing"], "cap": ["새알심 빚기 시작!", "동글동글 빙빙~", "어, 반죽이 찌그러진다!", "툭! 터졌다…", "데굴데굴 굴러간다", "하하, 새알심이 도망간다!"], "snd": ["swing", null, "tap", "scratch", "swing", "laughN"]} },
+  event: { kind: 'whack', name: '팥죽 뿌리기', unit: '번', goal: 10, desc: '나쁜 기운이 보이는 자리를 눌러 팥죽을 뿌린다', cfg: {"name": "대문 앞", "verb": "뿌린 팥죽", "good": ["휙!", "물러가라!", "붉은 팥이다!"], "coach": "나쁜 기운이 나타나면 눌러 팥죽을 뿌려요", "snd": "pop2"}, learn: ["동지에는 붉은 팥죽을 대문에 뿌려 나쁜 기운을 쫓았어요.", "붉은 팥은 귀신을 물리친다고 믿었대요."] },
+  img: ["fail_1", "fail_2", "fail_3", "h_write", "bg1", "bg2", "bg3", "fg_branch", "fg_tree", "s_straw", "s_jang", "s_well", "s_yeot", "s_tavern", "i_paper", "p_che", "minibg", "evbg", "sq_pay", "pay_1", "pay_2", "pay_3", "intro_0", "intro_1", "intro_2", "intro_3", "intro_4", "intro_5", "intro_6", "intro_7", "mini_icon", "ev_icon", "jar", "mg_h_0", "mg_h_1", "mg_h_2", "mg_h_3", "mg_h_4", "mg_h_5", "ic_a", "ic_b", "ic_c", "e_w_0", "e_w_1", "e_w_2", "e_w_3", "e_w_4", "e_w_5", "e_g_0", "e_g_1", "e_g_2", "e_g_3", "e_g_4", "e_g_5", "e_b_0", "e_b_1", "e_b_2", "e_b_3", "e_b_4", "e_b_5", "n_w_0", "n_w_1", "n_w_2", "n_w_3", "n_w_4", "n_w_5", "n_a_0", "n_a_1", "n_a_2", "n_a_3", "n_a_4", "n_a_5"],
+  bgfx: null,
+};

@@ -1,0 +1,449 @@
+{
+  "dev": true,
+  "version": "2026-12-17 V62",
+  "unit": {
+    "score": "닢",
+    "money": "냥",
+    "silverPerYang": 1000,
+    "goldPerSilver": 10,
+    "punPerYang": 100
+  },
+  "smallRewardMax": 10,
+  "dailyPlays": 5,
+  "ttoekRegenMin": 20,
+  "bagSlots": 1,
+  "bak": {
+    "goldPct": 0.2,
+    "goldMin": 250,
+    "rice": 200,
+    "dungPct": 0.07
+  },
+  "matPrice": {
+    "jip": 1,
+    "memil": 1,
+    "dotori": 2,
+    "pat": 3
+  },
+  "stationery": {
+    "brush": 20,
+    "meok": 8,
+    "hanji2": 6
+  },
+  "mukPrice": 2,
+  "outfitSeolbimSilk": 11,
+  "quiz": {
+    "perRun": 2,
+    "reward": 40,
+    "time": 7
+  },
+  "trail": {
+    "every": 1.4,
+    "max": 5,
+    "life": 9
+  },
+  "autoSearchPerRound": 3,
+  "self": {
+    "chance": 0.2,
+    "griefMax": 0.6,
+    "tapMul": 0.5,
+    "valueMul": 1.5,
+    "griefMul": 0.5
+  },
+  "season": {
+    "id": "ipchun",
+    "name": "입춘",
+    "char": "立",
+    "meaning": "봄이 시작되는 날. 대문에 「입춘대길」을 붙여 한 해 복을 빈다."
+  },
+  "itemPrice": {
+    "baechujige": 500, "gimjangsot": 500, "ssukbulw": 500, "jjikgae": 500, "daeseolji": 500, "doki": 500, "juggeok": 500, "hwatbul": 500, "eoreumjige": 500, "eoreumkkae": 500, "merujubeol": 500, "hwaroo": 500,"seolpi": 500, "jeolbangseok": 500, "bureomjige": 500, "keungwangju": 500, 
+    "che": 300, "yeot": 300, "ojul": 500,
+    "piri": 300,
+    "ggultteok": 400,
+    "nureongi": 400,
+    "sack": 400,
+    "bujeok": 500,
+    "dorong": 500,
+    "shovel": 500,
+    "pat": 600,
+    "bokjori": 600,
+    "jong": 500,
+    "chae": 500,
+    "kkolb": 400,
+    "songb": 400,
+    "beotim": 500,
+    "kkotb": 500,
+    "mulji": 500,
+    "mituri": 500, "deungdae": 400, "jokdae": 400, "jangwha": 400, "hobi": 400, "galkwi": 400, "bakgae": 400, "jokdae2": 400, "bandi": 500, "daebuchae": 500, "mopan": 500, "noribang": 500, "giuje": 500, "bamsu": 500, "daebuchae2": 500, "chilbuchae": 400, "mogitbul": 500, "ssukbul": 500, "sutdol": 500, "podojige": 400, "keunsokuri": 500, "jangjige": 400, "jangbaguni": 500, "saenat": 500, "dorikkae": 500, "gamjige": 400, "jangdae": 500
+  },
+  "nolbuPunPerYang": 1,
+  "econ": {
+    "games": {"논밭 절기 본게임": 40, "흥부 부인 삯바느질": 30, "뒷산 박밭 이벤트": 30, "서당 공부": 20, "놀이마당 미니게임": 10},
+    "planned": ["흥부 부인 삯바느질", "서당 공부", "품 보태기"],
+    "maxRep": 5,
+    "helpGive": 5,
+    "helpMax": 10,
+    "helpBoost": 0.05,
+    "live": {
+      "1": 20,
+      "2": 20,
+      "3": 22,
+      "4": 30,
+      "5": 40,
+      "6": 55
+    },
+    "school": 7,
+    "schoolFee": 200,
+    "stock": {"닭": [1000, 30, null, 3, 1, 1000], "염소": [5000, 115, null, 3, 2, 5000], "돼지": [15000, 0, [7, 2300], 3, 2, 0], "소": [30000, 150, [14, 6000], 3, 3, 10000]},
+    "sellBack": 0.3333,
+    "house": [[2, 6000, 1, 0], [3, 200000, 4, 0], [4, 600000, 12, 0], [5, 1500000, 28, 0], [6, 6000000, 28, 0]],
+    "metalHouse": 5,
+    "jar": [
+      [
+        500,
+        0
+      ],
+      [
+        1000,
+        100
+      ],
+      [
+        2000,
+        300
+      ],
+      [
+        4000,
+        800
+      ]
+    ],
+    "silver": [
+      [
+        4,
+        0
+      ],
+      [
+        10,
+        1000
+      ],
+      [
+        30,
+        3000
+      ],
+      [
+        99,
+        10000
+      ]
+    ],
+    "gold": [
+      [
+        0,
+        0
+      ],
+      [
+        5,
+        5000
+      ],
+      [
+        20,
+        15000
+      ],
+      [
+        50,
+        40000
+      ]
+    ],
+    "fence": [
+      [
+        0.8,
+        0
+      ],
+      [
+        0.6,
+        500
+      ],
+      [
+        0.4,
+        2500
+      ],
+      [
+        0.2,
+        5000
+      ]
+    ],
+    "dog": 3000,
+    "idleDecay": 0.02,
+    "thiefAfter": 2,
+    "thiefTake": 0.3333,
+    "friendMax": 30,
+    "nextNeeds": [
+      "본게임",
+      "미니게임",
+      "이벤트 게임"
+    ],
+    "eventOpenDays": 7,
+    "termMult": 10,
+    "termPerYear": 28,
+    "termGames": [
+      "논밭 절기 본게임",
+      "놀이마당 미니게임",
+      "뒷산 박밭 이벤트"
+    ],
+    "premium": {
+      "won": 10000,
+      "incomeMul": 2,
+      "freeJipsin": 3
+    },
+    "houseGain": 0.1, "houseOpen": {
+      "6": "ipdong"
+    },
+    "termDeed": {"5": 8, "6": 24},
+    "freeEpisodes": 56,
+    "land": {
+      "garden": 1000,
+      "coop": 1000,
+      "pen": 5000,
+      "barn": 10000
+    },
+    "beds": 4,
+    "crops": {
+      "mu": [
+        "무",
+        2,
+        2,
+        6,
+        0
+      ],
+      "pa": [
+        "파",
+        3,
+        2,
+        9,
+        4
+      ],
+      "baechu": [
+        "배추",
+        5,
+        3,
+        17,
+        4
+      ],
+      "oi": [
+        "오이",
+        8,
+        3,
+        23,
+        4
+      ],
+      "gaji": [
+        "가지",
+        12,
+        3,
+        33,
+        4
+      ],
+      "gochu": [
+        "고추",
+        18,
+        4,
+        54,
+        4
+      ],
+      "subak": [
+        "수박",
+        30,
+        4,
+        78,
+        4
+      ],
+      "insam": [
+        "인삼",
+        60,
+        6,
+        156,
+        4
+      ]
+    },
+    "cropDry": 2,
+    "cowTap": [30, 5, 4],
+    "yard": [[1, 0], [5, 150000], [6, 300000]],
+    "barns": {"coop": [1, 2, 3], "pen": [1, 2, 2], "barn": [1, 2, 2]},
+    "moreLand": {"coop": 5000, "pen": 20000, "barn": 40000},
+    "inside": {"닭": 30, "염소": 10, "돼지": 20, "소": 10},
+    "insideYield": 1, "gameGrow": 3, "market": {"every": 5, "limit": 2500, "swing": 30, "rumor": 0.6, "goods": {"쌀": 100, "병아리": 300, "새끼 돼지": 2300, "송아지": 6000}}, "mill": {"every": 1, "gain": 25, "items": [["메밀묵", "memil", 2], ["팥시루떡", "pat", 1]]}, "tailor": {"every": 2, "gain": 100, "items": [["비단 조끼", "silk", 1], ["도롱이", "jip", 4]]}, "noMat": 0.5, "termFeast": {"term": 500, "holiday": 2000}, "holidays": ["seol", "daeboreum", "dano", "chuseok"], "lifeDeed": {"5": 21, "6": 44}, "lifeDays": 3
+  },
+  "starBonus": [
+    0,
+    3,
+    6,
+    10
+  ],
+  "sellPrice": {"baechusok": 2, "mucheong": 3, "ssaldog": 5, "gunbam": 2, "sirae": 3, "jipsinw": 5, "goguma": 2, "bujang": 3, "geonmok": 5, "patalw": 2, "saealsim": 3, "jwiui": 5, "yeotgang": 2, "eoreumjo": 3, "heonjangg": 5, "meju": 2, "jibul": 3, "heonbogja": 5, "yakgwa": 2, "gangjeong": 3, "heonjegi": 5, "ttangkong": 2, "jat": 3, "heonki": 5, "jip": 5, "memil": 5, "dotori": 6, "pat": 8, "naengi": 3, "dallae": 3, "beodeul": 5, "silk": 30, "bead": 40, "feather": 80, "gorosoe": 3, "buchu": 3, "daerong": 5, "kkol": 3, "saekki": 3, "bukchae": 5, "kkotip": 2, "chapssal": 3, "kkul": 5, "chatip": 3, "byeossi": 2, "usan": 5, "bori": 2, "satgat": 3, "sulbyeong": 5, "jjok": 2, "boriisak": 3, "sogeum": 5, "chongpa": 2, "multong": 3, "boridan": 5, "dssuk": 2, "djuksun": 3, "dbori": 5, "hangari": 3, "jaesang": 3, "sokuri": 5, "mangtae": 3, "songsari": 2, "doryong": 5, "jukbuchae": 3, "mulhang": 3, "satgat2": 5, "oksusu": 2, "putkong": 3, "boksunga": 5, "cssuk": 2, "cnat": 3, "cjipsin": 5, "podoal": 2, "putgochu": 3, "jangdokddukkeong": 5, "toran": 2, "bam": 3, "beoseon": 5, "iusak": 2, "byeotjip": 3, "daebaguni": 5, "gukhwa": 2, "daechu": 3, "eunhaeng": 5, "hongsi": 2, "danpung": 3, "saegeorit": 5},
+  "mukNolbu": 50,
+  "jipsin": {
+    "perPlay": 1,
+    "daily": 3,
+    "dailyCoin": 1,
+    "giftHour": 9,
+    "hold": 5,
+    "drop": 0.3,
+    "priceNolbu": 300,
+    "priceHeungbu": 10,
+    "straw": 8
+  },
+  "terms": {
+    "2026": {
+      "sohan": "01-05",
+      "daehan": "01-20",
+      "ipchun": "02-04",
+      "usu": "02-19",
+      "gyeongchip": "03-05",
+      "chunbun": "03-20",
+      "cheongmyeong": "04-05",
+      "gogu": "04-20",
+      "ipha": "05-05",
+      "soman": "05-21",
+      "mangjong": "06-06",
+      "haji": "06-21",
+      "soseo": "07-07",
+      "daeseo": "07-23",
+      "ipchu": "08-07",
+      "cheoseo": "08-23",
+      "baengno": "09-07",
+      "chubun": "09-23",
+      "hallo": "10-08",
+      "sanggang": "10-23",
+      "ipdong": "11-07",
+      "soseol": "11-22",
+      "daeseol": "12-07",
+      "dongji": "12-22",
+      "seol": "02-17",
+      "daeboreum": "03-03",
+      "dano": "06-19",
+      "chuseok": "09-25"
+    },
+    "2027": {
+      "sohan": "01-05",
+      "daehan": "01-20",
+      "ipchun": "02-04",
+      "usu": "02-19",
+      "gyeongchip": "03-06",
+      "chunbun": "03-21",
+      "cheongmyeong": "04-05",
+      "gogu": "04-20",
+      "ipha": "05-06",
+      "soman": "05-21",
+      "mangjong": "06-06",
+      "haji": "06-21",
+      "soseo": "07-07",
+      "daeseo": "07-23",
+      "ipchu": "08-08",
+      "cheoseo": "08-23",
+      "baengno": "09-08",
+      "chubun": "09-23",
+      "hallo": "10-08",
+      "sanggang": "10-24",
+      "ipdong": "11-08",
+      "soseol": "11-22",
+      "daeseol": "12-07",
+      "dongji": "12-22",
+      "seol": "02-07",
+      "daeboreum": "02-21",
+      "dano": "06-09",
+      "chuseok": "09-15"
+    }
+  },
+  "cash": {
+    "jipsinSet": {
+      "won": 1000,
+      "jipsin": 5,
+      "muk": 3
+    },
+    "matSet": {
+      "won": 1000
+    },
+    "dokSet": {
+      "won": 2000,
+      "muk": 10,
+      "pat": 3,
+      "bujeok": 3
+    },
+    "pass": {
+      "won": 3000,
+      "days": 30,
+      "matMul": 1.5,
+      "renewDays": 7
+    }
+  },
+  "groundSeason": {"autumn": {"slow": 0.05, "slip": 0.2, "cool": 1}, "winter": {"slow": 0.1, "slip": 0.3, "cool": 1}},
+  "seasonLight": {"winter": {"tint": "#cddcf0", "mix": 0.12}},
+  "dokSeason": {
+    "spring": {
+      "count": [
+        0,
+        1,
+        1
+      ],
+      "items": []
+    },
+    "summer": {
+      "count": [
+        0,
+        2,
+        2
+      ],
+      "items": [
+        "pat"
+      ]
+    },
+    "autumn": { "count": [1, 1, 1], "items": ["pat", "bujeok"], "every": 10 },
+    "winter": {"count": [1, 1, 1], "items": ["pat", "bujeok"], "every": 8}
+  },
+  "seasons": {
+    "spring": [
+      "ipchun",
+      "seol",
+      "usu",
+      "daeboreum",
+      "gyeongchip",
+      "chunbun",
+      "cheongmyeong",
+      "gogu"
+    ],
+    "summer": [
+      "ipha",
+      "soman",
+      "mangjong",
+      "dano",
+      "haji",
+      "soseo",
+      "daeseo"
+    ],
+    "autumn": [
+      "ipchu",
+      "cheoseo",
+      "baengno",
+      "chuseok",
+      "chubun",
+      "hallo",
+      "sanggang"
+    ],
+    "winter": [
+      "ipdong",
+      "soseol",
+      "daeseol",
+      "dongji",
+      "sohan",
+      "daehan"
+    ]
+  },
+  "dokRule": {
+    "gap": 3,
+    "firstYard": 10,
+    "carry": 3,
+    "matDrop": {
+      "chance": 0.3,
+      "pat": 2,
+      "hanji": 1
+    }
+  }
+}

@@ -1,0 +1,18 @@
+// 22편 상강 — 편 묶음: ep.js 정보 · rules.js 규칙 · lines.js 대사. 미니 「곶감 깎기」 · 이벤트 「서리 오기 전 감 따기」 · 놀이 틀은 summer.js · autumn.js (2026-12-20 가을 일곱 편, 제작지침 19-70)
+// 그림은 assets/img/sanggang/ (힉스필드 GPT Image 2.6, 제작지침 0-1). 밥상은 가을 공통 assets/img/aut/. 앱에는 넣지 않고 배포 사이트에서 내려받는다(packs_store.js)
+export const EP = {
+  id: 'sanggang', no: 22, name: '상강', kind: '절기', date: '2027-10-24',
+  title: '22편 · 상강', card: 'ep22', cardZoom: 1.45, dexBase: 1900, weather: 'frost', season: 'autumn',
+  tempt: {"yeot": "말랑♪", "tavern": "꿀꺽"}, hideAt: '감나무 밑·장독',
+  meaning: '서리가 내린다. 감을 따서 곶감을 걸고, 맨 끝 감 하나는 까치밥으로 남긴다.',
+  hanja: '霜', hanjaRead: '霜 (서리 상)',
+  work: '감 따기', lure: '홍시', feast: '곶감과 시래깃국',
+  anim: { carry: ['h_walk', 0.88], work: ['mg_h', 0.88, 'tap'] },
+  wt: {"carryFirst": "감을 지고 처마로!", "carryNext": "다음 처마로!", "lost": "놓쳤다! 감을 내던지고 튄다!", "load": "감이 자리를 잡는다!", "fixed": "한 바구니 다 했다!", "call": "처마", "calls": "처마가 기다린다!", "target": "▼ 여기! 감 내리기", "site": "처마", "follow": "흥부 따라붙기", "done": "감 따기를 다 했다!", "lureName": "홍시"},
+  w: {"sheet": "감", "unit": "바구니", "doing": "감 따기 하는 중", "noun": "감 따기", "goalCry": "감 {n}바구니를 날라라!", "goalDone": "다 했다", "gotWord": "한", "doneWord": "했다", "doneName": "나른 감", "doVerb": "잡으면", "bolt": "한두 바구니 하면 또 튄다!", "mine": "감", "lostSay": "도깨비가 감 {n}바구니를 다 흩어 놓았다!", "result": "상강 편 결과", "intro": "상강이다! 흥부는 감 따기 보고 줄행랑!", "howWork": "잡으면 흥부가 감을 지고 처마로 간다. 계속 눌러 따라가고, 닿으면 빠르게 눌러 내려놓는다", "howWork2": "계속 눌러 따라가 감 내리기", "round0": "흥부를 잡아 감을 처마로 날라라!", "pick": "목표를 다 채우면 마당이 바로 끝난다 — 흥부와 부딪히면 그대로 잡는다!", "lureTip": "바닥의 [홍시] 쪽으로 꾀어내면 정신없이 논다", "lurePop": "홍시에 정신이 팔렸다", "tipBig": "팁: 가을 도깨비는 첫 마당부터! 묵 · 팥 주머니 · 부적으로 막고 [뛰기]로 피해요"},
+  story: {"seq": 8, "cap": [[0, "상강이다! 첫서리가 내렸구나!"], [1, "감을 따서 처마에 곶감을 걸자!"], [2, "흥부가 감나무 밑으로…"], [3, "흥부야, 장대 놓고 어디 가느냐!"], [4, "감나무 뒤에 숨었구나!"], [5, "아이고, 홍시가 머리에 떨어졌소!"], [6, "하하, 홍시 모자가 잘 어울린다!"], [7, "맨 끝 감은 까치 몫이다~"]], "snd": [[2.1, "whistle"], [5.0, "boing"], [6.1, "sanggang_heungbu1", 1], [7.1, "laughN", 1]]},
+  mini: { kind: 'draw', name: '곶감 깎기', open: '감 깎는 칼 1·싸리 꼬챙이 3·땡감 5가 모이면 열려요', mats: [["gamkal", "감 깎는 칼", "ic_a"], ["ssari", "싸리 꼬챙이", "ic_b"], ["ttaenggam", "땡감", "ic_c"]], cfg: {"name": "곶감 깎기", "unit": "깎은 감", "icon": "mini_icon", "good": ["슥슥~", "한 줄로!", "말끔하다!"], "bad": ["껍질이 끊겼다!", "앗, 감이 굴러간다!"], "coach": "감 둘레의 고리를 따라 손가락으로 빙 돌려요. 고리 밖으로 나가면 끊겨요", "time": 40}, learn: ["떫은 땡감의 껍질을 깎아 처마에 매달아 말리면 달콤한 곶감이 돼요.", "찬바람과 볕에 한 달쯤 말렸대요."], fail: {"cap3": ["껍질이 끊겼다!", "감이 데굴데굴!", "형님, 잡아 주오!"], "snd3": ["scratch", "swing", "boing"], "cap": ["곶감 깎기 시작!", "슥슥 빙빙~", "어, 껍질이 가늘어진다!", "툭! 끊겼다…", "데굴데굴 감이 굴러간다", "하하, 감이 도망간다!"], "snd": ["swing", null, "tap", "scratch", "swing", "laughN"]} },
+  event: { kind: 'whack', name: '서리 오기 전 감 따기', unit: '개', goal: 10, desc: '감나무에 붉게 익은 감을 눌러 딴다(맨 끝 하나는 까치밥)', cfg: {"name": "감나무", "verb": "딴 감", "good": ["똑!", "잘 익었다!", "말랑하다!"], "coach": "붉게 익은 감을 눌러 따요", "snd": "pop2"}, learn: ["서리가 내리기 전에 감을 땄어요.", "맨 끝 감 몇 개는 겨울 새들을 위해 까치밥으로 남겼대요."] },
+  img: ["fail_1", "fail_2", "fail_3", "h_write", "bg1", "bg2", "bg3", "fg_branch", "fg_tree", "s_straw", "s_jang", "s_well", "s_yeot", "s_tavern", "i_paper", "p_che", "minibg", "evbg", "sq_pay", "pay_1", "pay_2", "pay_3", "intro_0", "intro_1", "intro_2", "intro_3", "intro_4", "intro_5", "intro_6", "intro_7", "mini_icon", "ev_icon", "jar", "h_walk_0", "h_walk_1", "h_walk_2", "h_walk_3", "h_walk_4", "h_walk_5", "mg_h_0", "mg_h_1", "mg_h_2", "mg_h_3", "mg_h_4", "mg_h_5", "ic_a", "ic_b", "ic_c", "e_w_0", "e_w_1", "e_w_2", "e_w_3", "e_w_4", "e_w_5", "e_g_0", "e_g_1", "e_g_2", "e_g_3", "e_g_4", "e_g_5", "e_b_0", "e_b_1", "e_b_2", "e_b_3", "e_b_4", "e_b_5", "n_w_0", "n_w_1", "n_w_2", "n_w_3", "n_w_4", "n_w_5", "n_a_0", "n_a_1", "n_a_2", "n_a_3", "n_a_4", "n_a_5"],
+  bgfx: null,
+};

@@ -1,0 +1,19 @@
+import { BGFX } from './bgfx.js';   // 배경 움직임(tools/bake_bgfx.py, 제작지침 19-71)
+// 16편 입추 — 편 묶음: ep.js 정보 · rules.js 규칙 · lines.js 대사. 미니 「칠석 오작교」 · 이벤트 「제비 다리 감아 주기」 · 놀이 틀은 summer.js · autumn.js (2026-12-20 가을 일곱 편, 제작지침 19-70)
+// 그림은 assets/img/ipchu/ (힉스필드 GPT Image 2.6, 제작지침 0-1). 밥상은 가을 공통 assets/img/aut/. 앱에는 넣지 않고 배포 사이트에서 내려받는다(packs_store.js)
+export const EP = {
+  id: 'ipchu', no: 16, name: '입추', kind: '절기', date: '2027-08-08',
+  title: '16편 · 입추', card: 'ep16', cardZoom: 1.45, dexBase: 1300, weather: 'glow', season: 'autumn',
+  tempt: {"yeot": "바삭♪", "tavern": "후루룩"}, hideAt: '볏짚단·장독',
+  meaning: '가을이 들어선다. 칠석 무렵 견우와 직녀가 까치와 까마귀가 놓은 오작교에서 만난다.',
+  hanja: '秋', hanjaRead: '秋 (가을 추)',
+  work: '까치 부르기', lure: '밀전병', feast: '밀국수와 복숭아',
+  anim: { carry: ['h_walk', 0.88], work: ['mg_h', 0.88, 'tap'] },
+  wt: {"carryFirst": "까치를 데리고 오작교 자리로!", "carryNext": "다음 오작교 자리로!", "lost": "놓쳤다! 까치를 내던지고 튄다!", "load": "까치가 자리를 잡는다!", "fixed": "한 마리 다 했다!", "call": "오작교 자리", "calls": "오작교 자리가 기다린다!", "target": "▼ 여기! 까치 내리기", "site": "오작교 자리", "follow": "흥부 따라붙기", "done": "까치 부르기를 다 했다!", "lureName": "밀전병", "feedPop": "제비 다리 감기", "feedSay": "고마워요!"},
+  w: {"sheet": "까치", "unit": "마리", "doing": "까치 부르기 하는 중", "noun": "까치 부르기", "goalCry": "까치 {n}마리를 데려가라!", "goalDone": "다 했다", "gotWord": "한", "doneWord": "했다", "doneName": "나른 까치", "doVerb": "잡으면", "bolt": "한두 마리 하면 또 튄다!", "mine": "까치", "lostSay": "도깨비가 까치 {n}마리를 다 흩어 놓았다!", "result": "입추 편 결과", "intro": "입추다! 흥부는 까치 부르기 보고 줄행랑!", "howWork": "잡으면 흥부가 까치를 데리고 오작교 자리로 간다. 계속 눌러 따라가고, 닿으면 빠르게 눌러 내려놓는다", "howWork2": "계속 눌러 따라가 까치 내리기", "round0": "흥부를 잡아 까치를 오작교 자리로 데려가라!", "pick": "목표를 다 채우면 마당이 바로 끝난다 — 흥부와 부딪히면 그대로 잡는다!", "lureTip": "바닥의 [밀전병] 쪽으로 꾀어내면 정신없이 논다", "lurePop": "밀전병에 정신이 팔렸다", "tipBig": "팁: 가을 도깨비는 첫 마당부터! 묵 · 팥 주머니 · 부적으로 막고 [뛰기]로 피해요"},
+  story: {"seq": 8, "cap": [[0, "입추다! 가을이 들어서는구나!"], [1, "오늘 밤은 칠석, 까치를 불러 오작교를 놓자!"], [2, "흥부가 볏짚단 뒤로 슬금슬금…"], [3, "흥부야, 까치 부르다 말고 어디 가느냐!"], [4, "저 볏짚단 속에 숨었구나!"], [5, "아이고, 까치보다 형님이 무섭소!"], [6, "하하, 견우보다 네가 더 바쁘구나!"], [7, "은하수야, 다리 놓아 다오~"]], "snd": [[2.1, "whistle"], [5.0, "boing"], [6.1, "ipchu_heungbu1", 1], [7.1, "laughN", 1]]},
+  mini: { kind: 'chain', name: '칠석 오작교', open: '까치 깃털 1·오색실 3·밀전병 5가 모이면 열려요', mats: [["kkachigit", "까치 깃털", "ic_a"], ["osaeksil", "오색실", "ic_b"], ["miljeon", "밀전병", "ic_c"]], cfg: {"name": "칠석 오작교", "unit": "이은 까치", "icon": "mini_icon", "good": ["까악!", "이었다!", "다리가 길어진다!"], "bad": ["훨훨, 놓쳤다!", "까치가 지나갔다!"], "coach": "까치가 반짝이는 자리 위에 올 때 톡! 헛누르면 다리가 끊겨요", "time": 30}, learn: ["칠월 칠석에는 견우와 직녀가 오작교에서 일 년에 한 번 만나요.", "까치와 까마귀가 머리를 이어 다리를 놓았대요."], fail: {"cap3": ["다리가 끊겼다!", "까치가 흩어진다!", "직녀님, 미안하오!"], "snd3": ["swing", "boing", "scratch"], "cap": ["까치 불러 모으기!", "하나, 둘, 셋…", "어, 까치가 날아간다!", "다리가 툭 끊겼다…", "털썩! 은하수에 풍덩!", "하하, 다음 칠석에 다시!"], "snd": ["swing", "pop2", "wood", null, "splash", "laughN"]} },
+  event: { kind: 'whack', name: '제비 다리 감아 주기', unit: '마리', goal: 5, desc: '처마 밑에 떨어진 제비를 눌러 다리를 감아 준다', cfg: {"name": "처마 밑", "verb": "감아 준 제비", "good": ["지지배배!", "나았다!", "훨훨 날아라!"], "coach": "다친 제비가 보이면 눌러 다리를 감아 줘요", "snd": "pop2"}, learn: ["흥부는 다리가 부러진 제비를 정성껏 고쳐 주었어요.", "이듬해 봄 제비가 박씨를 물어다 주었대요."] },
+  img: ["fail_1", "fail_2", "fail_3", "h_write", "bg1", "bg2", "bg3", "fg_branch", "fg_tree", "s_straw", "s_jang", "s_well", "s_yeot", "s_tavern", "i_paper", "p_che", "minibg", "evbg", "sq_pay", "pay_1", "pay_2", "pay_3", "intro_0", "intro_1", "intro_2", "intro_3", "intro_4", "intro_5", "intro_6", "intro_7", "mini_icon", "ev_icon", "jar", "h_walk_0", "h_walk_1", "h_walk_2", "h_walk_3", "h_walk_4", "h_walk_5", "mg_h_0", "mg_h_1", "mg_h_2", "mg_h_3", "mg_h_4", "mg_h_5", "ic_a", "ic_b", "ic_c", "e_w_0", "e_w_1", "e_w_2", "e_w_3", "e_w_4", "e_w_5", "e_g_0", "e_g_1", "e_g_2", "e_g_3", "e_g_4", "e_g_5", "e_b_0", "e_b_1", "e_b_2", "e_b_3", "e_b_4", "e_b_5", "n_w_0", "n_w_1", "n_w_2", "n_w_3", "n_w_4", "n_w_5", "n_a_0", "n_a_1", "n_a_2", "n_a_3", "n_a_4", "n_a_5"],
+  bgfx: BGFX,
+};
